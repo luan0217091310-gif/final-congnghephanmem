@@ -1,0 +1,14 @@
+# Installers & local setup tools
+FigmaSetup.exe
+bootstrap.ps1
+
+# Pre-Tier4 intermediate backup (superseded by final v3 in SaigonBite_Part2)
+SaigonBite_Part2/_backup_truoc_Tier4/
+
+# OS & Office temp files
+~$*
+*.tmp
+Thumbs.db
+.DS_Store
+__pycache__/
+*.pyc
