@@ -3,7 +3,7 @@ Introduction to Software Engineering, Semester 1, 2026–27
 
 REPOSITORY AND DEPLOYMENT
 GitHub  https://github.com/luan0217091310-gif/final-congnghephanmem
-Release tag  v1.0.1 (GitHub Releases)
+Release tag  v1.0.2 (GitHub Releases)
 Public deployment  https://saigonbite-g2-aee1.azurewebsites.net (Azure App Service, temporary, for marking)
 Local demo  http://localhost:5100
 
@@ -43,8 +43,8 @@ Learnt, conclusions, references and Appendices A (contribution statement), B
 submitted versions without their covers.
 TeamG2_Part3_Report.pdf is the Part 3 section on its own (3.1 to 3.6). Source and
 execution logs are inside the backup ZIP. TeamG2_Part3_Contribution_Statement.pdf is
-the contribution statement (one member has confirmed it by typing their signature;
-the other two members sign by hand). Appendix.pdf is the Generative AI usage log for
+the contribution statement (Phùng Hữu Luân and Ngô Đặng Trọng Hiếu have confirmed it
+by typing their signature; Nguyễn Trọng Hiếu signs by hand). Appendix.pdf is the Generative AI usage log for
 Parts 1-3.
 TeamG2_Part3_Demo.mp4 (about 2.5 minutes, English voice-over) shows the public
 landing page, one order by a Local Customer and one by a Foreign Tourist, kitchen
