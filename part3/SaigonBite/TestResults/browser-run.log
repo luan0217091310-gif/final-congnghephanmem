@@ -16,6 +16,6 @@ test_tourist_registration_populates_checkout_and_uses_tourist_methods (__main__.
 test_utilization_csv_matches_selected_period (__main__.BrowserWorkflows.test_utilization_csv_matches_selected_period) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 54.278s
+Ran 16 tests in 93.575s
 
 OK
