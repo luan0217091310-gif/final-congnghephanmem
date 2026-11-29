@@ -40,15 +40,15 @@ references and Appendices A (contribution statement), B (Generative AI usage log
 and C (full-size diagrams). Parts 1 and 2 are the submitted versions without their
 covers.
 TeamG2_Part3_Report.pdf is the Part 3 section on its own (3.1 to 3.6). Source and
-execution logs are inside the backup ZIP. TeamG2_Part3_Contribution_Unsigned.pdf is
-the contribution statement for member signatures. Appendix.pdf is the Generative AI
-usage log for Parts 1-3.
+execution logs are inside the backup ZIP. TeamG2_Part3_Contribution_Statement.pdf is
+the contribution statement (one member has confirmed it by typing their signature;
+the other two members sign by hand). Appendix.pdf is the Generative AI usage log for
+Parts 1-3.
 TeamG2_Part3_Demo.mp4 (about 2.5 minutes, English voice-over) shows the public
 landing page, one order by a Local Customer and one by a Foreign Tourist, kitchen
 and shipper status changes, customer tracking, the dashboard and both reports.
 
 NOT INCLUDED
-No instructor-issued Change Request and no written Tier 4 approval exist; the report
-says so where it matters. The contribution statement still needs the members'
-signatures. The Azure site was checked by hand (pages and sign-in); the automated
-test suites ran on the local build.
+No instructor-issued Change Request had been received and no written Tier 4 approval
+exists; the report says so where it matters. The Azure site was checked by hand (pages and sign-in);
+the automated test suites ran on the local build.
