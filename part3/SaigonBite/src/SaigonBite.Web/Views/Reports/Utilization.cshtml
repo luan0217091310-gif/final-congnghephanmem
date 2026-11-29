@@ -1,0 +1,107 @@
+@using System.Globalization
+@model UtilizationViewModel
+@{
+    ViewData["Title"] = T["Nav.UtilizationReport"];
+    var culture = CultureInfo.GetCultureInfo(T.Language == "vi" ? "vi-VN" : "en-US");
+}
+<div class="sb-pagehead">
+    <div>
+        <h1 class="sb-title">@T["Nav.UtilizationReport"]</h1>
+        <p class="sb-lead">@T["Reports.Utilization.Lead"]</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Revenue" asp-route-from="@Model.From" asp-route-to="@Model.To">@T["Nav.RevenueReport"]</a>
+</div>
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-6 col-md-3">
+        <label for="from" class="form-label small mb-1">@T["Reports.From"]</label>
+        <input id="from" name="from" type="date" value="@Model.From" class="form-control" required />
+        @Html.ValidationMessage("From", new { @class = "field-error d-block" })
+    </div>
+    <div class="col-6 col-md-3">
+        <label for="to" class="form-label small mb-1">@T["Reports.To"]</label>
+        <input id="to" name="to" type="date" value="@Model.To" class="form-control" required />
+        @Html.ValidationMessage("To", new { @class = "field-error d-block" })
+    </div>
+    <div class="col-12 col-md-3">
+        <button type="submit" class="btn btn-primary w-100">@T["Reports.Show"]</button>
+    </div>
+    @if (Model.Report is not null)
+    {
+        <div class="col-12 col-md-3">
+            <a class="btn btn-outline-secondary w-100" asp-action="UtilizationCsv" asp-route-from="@Model.From" asp-route-to="@Model.To">@T["Reports.ExportCsv"]</a>
+        </div>
+    }
+</form>
+
+@if (Model.Report is { } report)
+{
+    @if (report.Hubs.All(h => h.OrdersHandled == 0 && h.QuietKitchenOrders == 0))
+    {
+        <p role="status" class="text-muted">@T["Reports.Utilization.Empty"]</p>
+    }
+    <div class="sb-panel table-responsive d-none d-lg-block">
+        <table class="table mb-0 align-middle">
+            <thead><tr>
+                <th scope="col">@T["Dashboard.Hub"]</th>
+                <th scope="col" class="text-end">@T["Reports.Utilization.Handled"]</th>
+                <th scope="col" class="text-end">@T["Reports.Utilization.Preparation"]</th>
+                <th scope="col">@T["Reports.Utilization.CurrentLoad"]</th>
+                <th scope="col" class="text-end">@T["Reports.Utilization.Discounts"]</th>
+            </tr></thead>
+            <tbody>
+                @foreach (var hub in report.Hubs)
+                {
+                    var value = Math.Clamp(hub.CurrentLoad * 100, 0m, 100m);
+                    <tr>
+                        <th scope="row">@hub.Name @if (!hub.Active) { <small class="text-muted">@T["Reports.Utilization.Inactive"]</small> }</th>
+                        <td class="text-end">@hub.OrdersHandled</td>
+                        <td class="text-end">@(hub.AveragePreparationMinutes is double minutes
+                            ? string.Format(culture, T["Reports.Utilization.Minutes"], minutes)
+                            : T["Reports.Utilization.NoSample"])</td>
+                        <td>
+                            <div class="sb-report-load">
+                                <div class="progress" aria-hidden="true"><div class="progress-bar @(value >= 90 ? "bg-danger" : value >= 30 ? "bg-warning" : "bg-success")"
+                                    style="width:@(value.ToString(CultureInfo.InvariantCulture))%"></div></div>
+                                <span class="text-nowrap">@hub.CurrentLoad.ToString("P1", culture)</span>
+                            </div>
+                        </td>
+                        <td class="text-end">@hub.QuietKitchenOrders</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="row g-3 d-lg-none">
+        @foreach (var hub in report.Hubs)
+        {
+            <div class="col-12 col-md-6 col-xl-4">
+                <section class="sb-panel h-100" aria-labelledby="hub-@hub.HubId">
+                    <div class="sb-panel__head">
+                        <h2 id="hub-@hub.HubId">@hub.Name</h2>
+                        @if (!hub.Active) { <small>@T["Reports.Utilization.Inactive"]</small> }
+                    </div>
+                    <div class="sb-panel__body">
+                        <dl class="mb-0">
+                            <div class="d-flex justify-content-between gap-3"><dt>@T["Reports.Utilization.Handled"]</dt><dd>@hub.OrdersHandled</dd></div>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt>@T["Reports.Utilization.Preparation"]</dt>
+                                <dd class="text-end">@(hub.AveragePreparationMinutes is double minutes
+                                    ? string.Format(culture, T["Reports.Utilization.Minutes"], minutes)
+                                    : T["Reports.Utilization.NoSample"])</dd>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt>@T["Reports.Utilization.CurrentLoad"]</dt>
+                                <dd class="text-end">@hub.CurrentLoad.ToString("P1", culture) (@hub.CurrentOrders/@hub.Capacity)</dd>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3"><dt>@T["Reports.Utilization.Discounts"]</dt><dd class="mb-0">@hub.QuietKitchenOrders</dd></div>
+                        </dl>
+                    </div>
+                </section>
+            </div>
+        }
+    </div>
+    <details class="small text-muted mt-4">
+        <summary>@T["Reports.MethodLabel"]</summary>
+        <p class="mt-2 mb-0">@T["Reports.Utilization.Method"]</p>
+    </details>
+}

@@ -1,0 +1,172 @@
+@using SaigonBite.Core.Domain
+@model DeliveryBoardViewModel
+@{
+    ViewData["Title"] = T["Delivery.Title"];
+    string StatusPill(OrderStatus s) => s == OrderStatus.Ready ? "sb-pill--warning" : "sb-pill--info";
+}
+
+@if (Model.IsAdmin)
+{
+    @* ---------------------------------------------------------------- admin: one table, assign a shipper to each Ready order *@
+    <div class="sb-pagehead">
+        <div>
+            <h1 class="sb-title">@T["Delivery.Title"]</h1>
+            <p class="sb-lead">@T["Delivery.LeadAdmin"]</p>
+        </div>
+    </div>
+
+    <div class="sb-panel">
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="sb-panel__body text-muted mb-0">@T["Delivery.Empty"]</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">@T["Delivery.Order"]</th>
+                            <th scope="col">@T["Delivery.Hub"]</th>
+                            <th scope="col">@T["Delivery.Address"]</th>
+                            <th scope="col">@T["Delivery.Payment"]</th>
+                            <th scope="col" class="text-end">@T["Delivery.Total"]</th>
+                            <th scope="col">@T["Common.Status"]</th>
+                            <th scope="col">@T["Delivery.Shipper"]</th>
+                            <th scope="col" class="text-end"><span class="visually-hidden">@T["Common.Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr>
+                                <td class="fw-semibold">#@r.OrderId</td>
+                                <td>@r.HubName</td>
+                                <td>@r.DeliveryAddress</td>
+                                <td>@T["Pay." + r.PaymentMethod]</td>
+                                <td class="text-end sb-price fw-semibold">@T.Money(r.Total)</td>
+                                <td><span class="sb-pill sb-pill--dot @StatusPill(r.Status)">@T["Status." + r.Status]</span></td>
+                                <td>@(r.ShipperName ?? T["Delivery.Unassigned"])</td>
+                                <td class="text-end">
+                                    @if (r.Status == OrderStatus.Ready)
+                                    {
+                                        <form asp-action="Assign" asp-route-id="@r.OrderId" method="post" class="d-inline-flex gap-1">
+                                            <label class="visually-hidden" for="shipper-@r.OrderId">@T["Delivery.ChooseShipper"]</label>
+                                            <select id="shipper-@r.OrderId" name="shipperId" class="form-select form-select-sm sb-assign" required>
+                                                <option value="">@T["Delivery.ChooseShipper"]</option>
+                                                @foreach (var s in Model.Shippers)
+                                                {
+                                                    <option value="@s.UserId" selected="@(s.UserId == r.ShipperId)" disabled="@(!s.Available && s.UserId != r.ShipperId)">
+                                                        @s.Name@(s.Available ? "" : $" ({T["Delivery.Busy"]})")
+                                                    </option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-primary text-nowrap">@T["Delivery.Assign"]</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <partial name="_History" model="Model" />
+}
+else
+{
+    @* ---------------------------------------------------------------- shipper: one large card per order, built for a phone in one hand *@
+    <div class="sb-narrow" data-live-queue>
+        <h1 class="sb-title mb-1">@T["Delivery.Title"]</h1>
+        <p class="sb-lead mb-4">@T["Delivery.LeadShipper"]</p>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="text-muted">@T["Delivery.Empty"]</p>
+        }
+
+        @foreach (var r in Model.Rows)
+        {
+            var isCod = r.PaymentMethod == PaymentMethod.Cod;
+            var mine = r.ShipperId == Model.CurrentUserId;
+            <article class="sb-job" aria-label="@T["Delivery.Order"] #@r.OrderId">
+                <div class="sb-job__head">
+                    <span class="sb-job__id">#@r.OrderId</span>
+                    <span class="sb-pill sb-pill--dot @StatusPill(r.Status)">@T["Status." + r.Status]</span>
+                </div>
+                <div class="sb-job__line"><partial name="_Icon" model='"utensils"' /><span>@r.HubName &middot; <span class="sb-price" title="@T["Delivery.Distance"]">@r.DistanceKm.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) km</span></span></div>
+                <div class="sb-job__line">
+                    <partial name="_Icon" model='"pin"' />
+                    <span>
+                        @r.DeliveryAddress
+                        @* the address leaves this site only when the shipper taps the link *@
+                        <a class="sb-job__map" target="_blank" rel="noopener noreferrer"
+                           href="https://www.google.com/maps/search/?api=1&amp;query=@Uri.EscapeDataString(r.DeliveryAddress)">@T["Delivery.OpenMap"]</a>
+                    </span>
+                </div>
+                <div class="sb-job__line"><partial name="_Icon" model='"user"' /><span>@r.CustomerName</span></div>
+                @if (r.CustomerPhone is not null)
+                {
+                    <div class="sb-job__line"><partial name="_Icon" model='"phone"' /><a href="tel:@r.CustomerPhone">@T["Delivery.Call"] @r.CustomerPhone</a></div>
+                }
+                else
+                {
+                    <div class="sb-job__line text-muted small"><partial name="_Icon" model='"phone"' /><span>@T["Delivery.NoPhone"]</span></div>
+                }
+                <div class="sb-job__line"><partial name="_Icon" model='"banknote"' /><span>@T["Pay." + r.PaymentMethod] &middot; <span class="sb-price fw-semibold">@T.Money(r.Total)</span></span></div>
+
+                @if (r.Status == OrderStatus.Ready && mine)
+                {
+                    <form asp-action="PickUp" asp-route-id="@r.OrderId" method="post" class="mt-3">
+                        <button type="submit" class="btn btn-primary btn-lg">@T["Delivery.PickUp"]</button>
+                    </form>
+                }
+                else if (r.Status == OrderStatus.OutForDelivery && mine)
+                {
+                    if (isCod && !r.CodCollected)
+                    {
+                        <div class="sb-callout" role="status">
+                            <partial name="_Icon" model='"banknote"' />
+                            <span>@T["Delivery.CollectAmount"] <strong class="sb-price">@T.Money(r.Total)</strong></span>
+                        </div>
+                        <form asp-action="ConfirmCash" asp-route-id="@r.OrderId" method="post" class="mb-2">
+                            <button type="submit" class="btn btn-primary btn-lg"><partial name="_Icon" model='"check"' />@T["Delivery.ConfirmCash"]</button>
+                        </form>
+                    }
+                    else if (isCod)
+                    {
+                        <div class="sb-banner sb-banner--success my-3"><partial name="_Icon" model='"check"' /><span>@T["Delivery.CashDone"]</span></div>
+                    }
+                    <form asp-action="Deliver" asp-route-id="@r.OrderId" method="post" class="mb-3">
+                        <button type="submit" class="btn btn-success btn-lg" disabled="@(isCod && !r.CodCollected)"
+                                title="@(isCod && !r.CodCollected ? T["Delivery.CashFirst"] : "")">@T["Delivery.MarkDelivered"]</button>
+                        @if (isCod && !r.CodCollected)
+                        {
+                            <div class="small text-muted mt-1">@T["Delivery.CashFirst"]</div>
+                        }
+                    </form>
+                    <form asp-action="Fail" asp-route-id="@r.OrderId" method="post" class="d-flex flex-wrap gap-2">
+                        <label class="visually-hidden" for="reason-@r.OrderId">@T["Delivery.FailReason"]</label>
+                        <input id="reason-@r.OrderId" name="reason" class="form-control flex-grow-1" maxlength="300"
+                               placeholder="@T["Delivery.FailReason"]" required />
+                        <button type="submit" class="btn btn-outline-danger text-nowrap">@T["Delivery.ReportFailed"]</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="small text-muted mt-3 mb-0">@T["Delivery.WaitingPickup"]</p>
+                }
+            </article>
+        }
+
+        <partial name="_History" model="Model" />
+    </div>
+}
+@section Scripts {
+    @if (!Model.IsAdmin)
+    {
+        <script src="~/js/queue-refresh.js" asp-append-version="true"></script>
+    }
+}

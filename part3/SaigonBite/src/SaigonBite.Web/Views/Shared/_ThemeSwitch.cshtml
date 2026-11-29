@@ -1,0 +1,7 @@
+@* Light / dark switch. The choice is remembered in this browser only (localStorage) and defaults to the system setting;
+   js/site.js flips <html data-theme> and swaps the label, the two icons are shown or hidden by CSS. *@
+<button type="button" class="sb-icon-btn sb-theme" data-theme-toggle data-label-to-dark="@T["Theme.ToDark"]" data-label-to-light="@T["Theme.ToLight"]"
+        title="@T["Theme.ToDark"]" aria-label="@T["Theme.ToDark"]">
+    <span class="sb-theme__moon"><partial name="_Icon" model='"moon"' /></span>
+    <span class="sb-theme__sun"><partial name="_Icon" model='"sun"' /></span>
+</button>

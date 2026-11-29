@@ -1,0 +1,75 @@
+@using SaigonBite.Core.Pricing
+@model HubIndexViewModel
+@{
+    ViewData["Title"] = T["Nav.Hubs"];
+}
+<div class="sb-pagehead">
+    <div>
+        <h1 class="sb-title">@T["Nav.Hubs"]</h1>
+        <p class="sb-lead">@T["Hubs.Lead"]</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">@T["Hubs.Create"]</a>
+</div>
+
+<section class="sb-panel mb-4" aria-labelledby="heavy-rain">
+    <div class="sb-panel__body d-flex align-items-start justify-content-between flex-wrap gap-3">
+        <div>
+            <h2 id="heavy-rain" class="h5 mb-1">@T["Hubs.Rain"]</h2>
+            <p class="text-muted mb-0">@string.Format(T["Hubs.RainHint"], T.Money(PricingEngine.RainSurcharge))</p>
+            <p class="mb-0 mt-2"><strong>@T[Model.HeavyRain ? "Hubs.RainOn" : "Hubs.RainOff"]</strong></p>
+        </div>
+        <form method="post" asp-action="SetHeavyRain">
+            <input type="hidden" name="active" value="@((!Model.HeavyRain).ToString().ToLowerInvariant())" />
+            <button type="submit" class="btn btn-outline-secondary">
+                @T[Model.HeavyRain ? "Hubs.RainTurnOff" : "Hubs.RainTurnOn"]
+            </button>
+        </form>
+    </div>
+</section>
+
+@if (Model.Hubs.Count == 0)
+{
+    <p class="text-muted">@T["Hubs.Empty"]</p>
+}
+<div class="row g-3">
+    @foreach (var hub in Model.Hubs)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <section class="sb-panel h-100" aria-labelledby="hub-@hub.HubId">
+                <div class="sb-panel__head">
+                    <h2 id="hub-@hub.HubId">@hub.Name</h2>
+                    <small>@T[hub.Active ? "Common.Active" : "Hubs.Inactive"]</small>
+                </div>
+                <div class="sb-panel__body">
+                    <p class="text-muted">@hub.Address</p>
+                    <dl>
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt>@T["Hubs.CurrentLoad"]</dt>
+                            <dd>@T.Percent(hub.Load.Ratio) (@hub.ActiveOrders/@hub.Capacity)</dd>
+                        </div>
+                        <div>
+                            <dt>@T["Hubs.Brands"]</dt>
+                            <dd>@(hub.Brands.Any(b => b.Active)
+                                ? string.Join(", ", hub.Brands.Where(b => b.Active).Select(b => b.Name)) : T["Hubs.NoBrands"])</dd>
+                        </div>
+                    </dl>
+                    @if (hub.Active && hub.Load.IsAtOrAboveProtectionThreshold)
+                    {
+                        <p class="text-danger">@T["Hubs.Busy"]</p>
+                    }
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@hub.HubId">@T["Common.Edit"]</a>
+                        <form asp-action="SetActive" asp-route-id="@hub.HubId" method="post"
+                              data-confirm="@(hub.Active ? T["Hubs.ConfirmDeactivate"] : "")">
+                            <input type="hidden" name="active" value="@((!hub.Active).ToString().ToLowerInvariant())" />
+                            <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(hub.RowVersion)" />
+                            <button class="btn btn-sm @(hub.Active ? "btn-outline-danger" : "btn-outline-secondary")" type="submit">
+                                @T[hub.Active ? "Common.Deactivate" : "Common.Activate"]
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    }
+</div>

@@ -1,0 +1,49 @@
+@using SaigonBite.Core.Domain
+@model AccountForm
+<div class="mb-3">
+    <label asp-for="DisplayName" class="form-label">@T["Accounts.Name"]</label>
+    <input asp-for="DisplayName" class="form-control" maxlength="120" required />
+    <span asp-validation-for="DisplayName" class="field-error"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Password" class="form-label">@T["Login.Password"]</label>
+    <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="256" required="@(Model.Id is null)" />
+    @if (Model.Id is not null) { <span class="form-text">@T["Accounts.PasswordOptional"]</span> }
+    <span asp-validation-for="Password" class="field-error d-block"></span>
+</div>
+@if (Model.Role == UserRole.LocalCustomer)
+{
+    <div class="mb-3">
+        <label asp-for="Phone" class="form-label">@T["Accounts.Phone"]</label>
+        <input asp-for="Phone" type="tel" class="form-control" autocomplete="tel-national" inputmode="numeric" maxlength="10" required />
+        <span asp-validation-for="Phone" class="field-error"></span>
+    </div>
+}
+else if (Model.Role == UserRole.ForeignTourist)
+{
+    <div class="mb-3">
+        <label asp-for="Passport" class="form-label">@T["Accounts.Passport"]</label>
+        <input asp-for="Passport" class="form-control" maxlength="9" required />
+        <span asp-validation-for="Passport" class="field-error"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label">@T["Accounts.Email"]</label>
+        <input asp-for="Email" type="email" class="form-control" autocomplete="email" maxlength="254" required />
+        <span asp-validation-for="Email" class="field-error"></span>
+    </div>
+    <partial name="~/Views/Account/_TouristFields.cshtml" model="Model" />
+}
+else if (Model.Admin && Model.Role == UserRole.KitchenStaff)
+{
+    <div class="mb-3">
+        <label asp-for="HubId" class="form-label">@T["Accounts.Hub"]</label>
+        <select asp-for="HubId" class="form-select" required>
+            <option value="">@T["Accounts.ChooseHub"]</option>
+            @foreach (var hub in Model.Hubs)
+            {
+                <option value="@hub.HubId">@hub.Name</option>
+            }
+        </select>
+        <span asp-validation-for="HubId" class="field-error"></span>
+    </div>
+}

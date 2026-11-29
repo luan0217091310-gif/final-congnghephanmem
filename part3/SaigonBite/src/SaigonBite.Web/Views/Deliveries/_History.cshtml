@@ -1,0 +1,70 @@
+@using SaigonBite.Core.Domain
+@model DeliveryBoardViewModel
+@{
+    // "View delivery history" (UC F). The service already scoped the rows: an Admin sees every shipper, a shipper only their own (FR4).
+    string Finished(DateTime? utc) => utc is null
+        ? "-"
+        : new DateTimeOffset(DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc))
+            .ToOffset(SaigonBite.Core.Pricing.PricingEngine.VietnamOffset)
+            .ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    string Pill(OrderStatus s) => s == OrderStatus.Delivered ? "sb-pill--success" : "sb-pill--error";
+}
+
+<section class="sb-panel mt-4" aria-labelledby="delivery-history-title">
+    <div class="sb-panel__head">
+        <h2 id="delivery-history-title">@T["Delivery.History"]</h2>
+        <small>@string.Format(T["Delivery.HistoryLead"], SaigonBite.Data.Services.DeliveryService.HistoryLimit)</small>
+    </div>
+    @if (Model.History.Count == 0)
+    {
+        <p class="sb-panel__body text-muted mb-0">@T["Delivery.HistoryEmpty"]</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Delivery.Order"]</th>
+                        @if (Model.IsAdmin)
+                        {
+                            <th scope="col">@T["Delivery.Hub"]</th>
+                        }
+                        <th scope="col">@T["Delivery.Address"]</th>
+                        <th scope="col">@T["Delivery.Payment"]</th>
+                        <th scope="col" class="text-end">@T["Delivery.Total"]</th>
+                        <th scope="col">@T["Common.Status"]</th>
+                        @if (Model.IsAdmin)
+                        {
+                            <th scope="col">@T["Delivery.Shipper"]</th>
+                        }
+                        <th scope="col">@T["Delivery.FinishedAt"]</th>
+                        <th scope="col">@T["Delivery.Reason"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in Model.History)
+                    {
+                        <tr>
+                            <td class="fw-semibold">#@h.OrderId</td>
+                            @if (Model.IsAdmin)
+                            {
+                                <td>@h.HubName</td>
+                            }
+                            <td>@h.DeliveryAddress</td>
+                            <td>@T["Pay." + h.PaymentMethod]</td>
+                            <td class="text-end sb-price fw-semibold">@T.Money(h.Total)</td>
+                            <td><span class="sb-pill sb-pill--dot @Pill(h.Status)">@T["Status." + h.Status]</span></td>
+                            @if (Model.IsAdmin)
+                            {
+                                <td>@(h.ShipperName ?? T["Delivery.Unassigned"])</td>
+                            }
+                            <td class="text-nowrap">@Finished(h.FinishedAtUtc)</td>
+                            <td>@h.Reason</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

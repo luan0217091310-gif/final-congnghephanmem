@@ -1,0 +1,104 @@
+@model MenuItemListViewModel
+@{
+    ViewData["Title"] = T["MenuItems.Title"];
+}
+
+<div class="sb-pagehead">
+    <div>
+        <h1 class="sb-title">@T["Catalog.Title"]</h1>
+        <p class="sb-lead">@T["MenuItems.Lead"]</p>
+    </div>
+    <a class="btn btn-primary d-inline-flex align-items-center gap-2" asp-action="Create"><partial name="_Icon" model='"plus"' />@T["MenuItems.New"]</a>
+</div>
+
+<partial name="_CatalogTabs" model='"items"' />
+
+<div class="sb-panel">
+    <form method="get" class="sb-panel__body row g-2 align-items-end border-bottom">
+        <div class="col-12 col-md-4">
+            <label for="search" class="form-label small mb-1">@T["Common.Search"]</label>
+            <div class="sb-search">
+                <partial name="_Icon" model='"search"' />
+                <input id="search" name="search" value="@Model.Search" class="form-control" placeholder="@T["MenuItems.SearchPlaceholder"]" />
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <label for="brandId" class="form-label small mb-1">@T["Common.Brand"]</label>
+            <select id="brandId" name="brandId" class="form-select">
+                <option value="">@T["Common.All"]</option>
+                @foreach (var o in Model.Brands)
+                {
+                    <option value="@o.Value" selected="@o.Selected">@o.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label for="categoryId" class="form-label small mb-1">@T["Common.Category"]</label>
+            <select id="categoryId" name="categoryId" class="form-select">
+                <option value="">@T["Common.All"]</option>
+                @foreach (var o in Model.Categories)
+                {
+                    <option value="@o.Value" selected="@o.Selected">@o.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-secondary flex-fill">@T["Common.Filter"]</button>
+            <a class="btn btn-link" asp-action="Index">@T["Common.Reset"]</a>
+        </div>
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <p class="sb-panel__body text-muted mb-0">@T["Common.NoRows"]</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Common.Name"]</th>
+                        <th scope="col">@T["Common.Brand"]</th>
+                        <th scope="col">@T["Common.Category"]</th>
+                        <th scope="col" class="text-end">@T["Common.Price"]</th>
+                        <th scope="col">@T["Common.Available"]</th>
+                        <th scope="col">@T["Common.Status"]</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">@T["Common.Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr class="@(i.Active ? "" : "sb-inactive")">
+                            <td class="fw-semibold">@i.Name</td>
+                            <td>@i.BrandName</td>
+                            <td>@i.CategoryName</td>
+                            <td class="text-end sb-price fw-semibold">@T.Money(i.Price)</td>
+                            <td>
+                                <form asp-action="SetAvailable" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@i.ItemId" />
+                                    <input type="hidden" name="available" value="@((!i.Available).ToString().ToLowerInvariant())" />
+                                    <button type="submit" class="sb-pill sb-pill--dot @(i.Available ? "sb-pill--success" : "")" title="@T["MenuItems.ToggleAvailability"]">
+                                        @(i.Available ? T["Common.Available"] : T["Common.SoldOut"])
+                                    </button>
+                                </form>
+                            </td>
+                            <td><span class="sb-pill @(i.Active ? "sb-pill--brand" : "")">@(i.Active ? T["Common.Active"] : T["Common.Inactive"])</span></td>
+                            <td class="text-end text-nowrap">@await Html.PartialAsync("_RowActions", (i.ItemId, i.Active))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Pager is not null)
+        {
+            <partial name="_Pager" model="Model.Pager" />
+        }
+    }
+</div>
+
+<div class="sb-banner sb-banner--info mt-4">
+    <partial name="_Icon" model='"archive"' />
+    <span>@T["MenuItems.SoftDeleteNote"]</span>
+</div>

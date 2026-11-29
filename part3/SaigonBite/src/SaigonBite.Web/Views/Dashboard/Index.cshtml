@@ -1,0 +1,170 @@
+@using System.Globalization
+@model AdminDashboard
+@{
+    ViewData["Title"] = T["Nav.Dashboard"];
+    var day = Model.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var max = Math.Max(1, Model.HourlyOrders.Max());
+}
+<div class="sb-pagehead">
+    <h1 class="sb-title">@ViewData["Title"]</h1>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-outline-secondary" asp-controller="Reports" asp-action="Revenue" asp-route-from="@day" asp-route-to="@day">@T["Nav.RevenueReport"]</a>
+        <a class="btn btn-outline-secondary" asp-controller="Reports" asp-action="Utilization" asp-route-from="@day" asp-route-to="@day">@T["Nav.UtilizationReport"]</a>
+    </div>
+</div>
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-6 col-md-3">
+        <label for="date" class="form-label small">@T["Dashboard.Date"]</label>
+        <input type="date" class="form-control" id="date" name="date" value="@day" required />
+        @Html.ValidationMessage("Date", new { @class = "field-error d-block" })
+    </div>
+    <div class="col-6 col-md-4">
+        <label for="hubId" class="form-label small">@T["Dashboard.Hub"]</label>
+        <select class="form-select" id="hubId" name="hubId">
+            <option value="">@T["Menu.AllHubs"]</option>
+            @foreach (var hub in Model.Hubs)
+            {
+                <option value="@hub.HubId" selected="@(hub.HubId == Model.HubId)">@hub.Name</option>
+            }
+        </select>
+        @Html.ValidationMessage("HubId", new { @class = "field-error d-block" })
+    </div>
+    <div class="col-12 col-md-auto">
+        <button class="btn btn-primary" type="submit">@T["Reports.Show"]</button>
+    </div>
+</form>
+<dl class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="sb-panel sb-panel__body h-100">
+            <dt class="text-muted">@T["Dashboard.Orders"]</dt>
+            <dd class="h3 mb-0 mt-1" data-dashboard-orders>@Model.Orders</dd>
+            <small class="text-muted">@T["Dashboard.Delivered"] · @Model.Delivered</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="sb-panel sb-panel__body h-100">
+            <dt class="text-muted">@T["Dashboard.Revenue"]</dt>
+            <dd class="h3 sb-price mb-0 mt-1">@T.Money(Model.Revenue)</dd>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="sb-panel sb-panel__body h-100">
+            <dt class="text-muted">@T["Reports.Utilization.Preparation"]</dt>
+            <dd class="h3 mb-0 mt-1">@(Model.PreparationMinutes is double minutes
+                ? string.Format(T["Reports.Utilization.Minutes"], minutes) : T["Reports.Utilization.NoSample"])</dd>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="sb-panel sb-panel__body h-100">
+            <dt class="text-muted">@T["Reports.Utilization.Discounts"]</dt>
+            <dd class="h3 mb-0 mt-1">@Model.QuietKitchenOrders</dd>
+        </div>
+    </div>
+</dl>
+<div class="row g-3 mb-4">
+    <div class="col-12 col-xl-7">
+        <section class="sb-panel h-100" aria-labelledby="dashboard-map-title">
+            <div class="sb-panel__head"><h2 id="dashboard-map-title">@T["Dashboard.Map"]</h2></div>
+            <div class="sb-panel__body">
+                <div class="sb-delivery-map sb-hub-map" data-hub-map>
+                    @foreach (var hub in Model.VisibleHubs.Where(h => h.Active))
+                    {
+                        <span hidden data-map-hub data-hub="@hub.Name" data-load="@T.Percent(hub.Load.Ratio)"
+                              data-level="@(hub.Load.IsAtOrAboveProtectionThreshold ? "busy" : hub.Load.IsBelowQuietKitchenThreshold ? "quiet" : "normal")"
+                              data-lat="@hub.Latitude.ToString(CultureInfo.InvariantCulture)"
+                              data-lng="@hub.Longitude.ToString(CultureInfo.InvariantCulture)"></span>
+                    }
+                </div>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-xl-5">
+        <section class="sb-panel h-100" aria-labelledby="dashboard-load">
+            <div class="sb-panel__head"><h2 id="dashboard-load">@T["Dashboard.Live"]</h2>
+                <a asp-controller="Hubs" asp-action="Index" class="btn btn-sm btn-outline-secondary">@T["Nav.Hubs"]</a></div>
+            <div class="sb-panel__body">
+                @foreach (var hub in Model.VisibleHubs)
+                {
+                    var pct = Math.Min(100m, hub.Load.Ratio * 100m);
+                    <section class="mb-3" aria-labelledby="dashboard-hub-@hub.HubId">
+                        <div class="d-flex justify-content-between gap-2 mb-2">
+                            <h3 id="dashboard-hub-@hub.HubId" class="h6 mb-0">@hub.Name</h3>
+                            <small>@hub.ActiveOrders/@hub.Capacity · @T.Percent(hub.Load.Ratio)</small>
+                        </div>
+                        <div class="progress" role="progressbar" aria-labelledby="dashboard-hub-@hub.HubId"
+                             aria-valuenow="@pct.ToString(CultureInfo.InvariantCulture)" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar @(pct >= 90 ? "bg-danger" : pct >= 30 ? "bg-warning" : "bg-success")"
+                                 style="width:@(pct.ToString(CultureInfo.InvariantCulture))%"></div>
+                        </div>
+                    </section>
+                }
+                <form asp-controller="Hubs" asp-action="SetHeavyRain" method="post" class="d-flex justify-content-between gap-2 mt-3">
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <input type="hidden" name="active" value="@(!Model.HeavyRain ? "true" : "false")" />
+                    <span><strong>@T["Hubs.Rain"]</strong><br /><small class="text-muted">@T[Model.HeavyRain ? "Hubs.RainOn" : "Hubs.RainOff"]</small></span>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">@T[Model.HeavyRain ? "Dashboard.DisableRain" : "Dashboard.EnableRain"]</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+<div class="row g-3">
+<div class="col-12 col-xl-5">
+<section class="sb-panel h-100" aria-labelledby="dashboard-hourly">
+    <div class="sb-panel__head"><h2 id="dashboard-hourly">@T["Dashboard.Hourly"]</h2><small>ICT</small></div>
+    <div class="sb-panel__body">
+        <div class="sb-hours" aria-hidden="true">
+            @for (var hour = 0; hour < 24; hour++)
+            {
+                var height = (100m * Model.HourlyOrders[hour] / max).ToString("0.##", CultureInfo.InvariantCulture);
+                <div title="@($"{hour:00}:00 · {Model.HourlyOrders[hour]}")" style="--bar-height:@(height)%"></div>
+            }
+        </div>
+        <div class="d-flex justify-content-between text-muted small mt-1" aria-hidden="true">
+            <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span>
+        </div>
+        @if (Model.Orders == 0) { <p class="text-muted mb-0 mt-2">@T["Dashboard.Empty"]</p> }
+        <details class="mt-3">
+            <summary>@T["Dashboard.HourlyValues"]</summary>
+            <ul class="row list-unstyled small mt-2 mb-0">
+                @for (var hour = 0; hour < 24; hour++)
+                {
+                    <li class="col-4 col-md-3"><time>@($"{hour:00}:00")</time> · @Model.HourlyOrders[hour]</li>
+                }
+            </ul>
+        </details>
+    </div>
+</section>
+</div>
+<div class="col-12 col-xl-7">
+    <section class="sb-panel h-100" aria-labelledby="dashboard-recent">
+        <div class="sb-panel__head"><h2 id="dashboard-recent">@T["Dashboard.Recent"]</h2></div>
+        @if (Model.Recent.Count == 0)
+        {
+            <p class="sb-panel__body text-muted mb-0">@T["Dashboard.Empty"]</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead><tr><th scope="col">@T["Orders.Order"]</th><th scope="col">@T["Dashboard.Customer"]</th>
+                        <th scope="col">@T["Orders.Total"]</th><th scope="col">@T["Orders.Method"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var order in Model.Recent)
+                    {
+                        <tr><td><strong>#@order.Id</strong><br /><small>@T["Status." + order.Status]</small></td>
+                            <td>@order.Customer<br /><small class="text-muted">@order.Hub</small></td>
+                            <td class="text-nowrap">@T.Money(order.Total)</td><td>@T["Pay." + order.Method]</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+</div>
+@section Scripts {
+    <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
+    <script src="~/lib/leaflet/leaflet.js"></script>
+    <script src="~/js/delivery-map.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,166 @@
+@using System.Globalization
+@using SaigonBite.Core.Domain
+@using SaigonBite.Core.Entities
+@using SaigonBite.Core.Pricing
+@model Order
+@{
+    ViewData["Title"] = $"{T["Orders.Order"]} #{Model.OrderId}";
+    string VietnamTime(DateTime utc) => DateTime.SpecifyKind(utc, DateTimeKind.Utc)
+        .Add(PricingEngine.VietnamOffset).ToString("dd/MM/yyyy HH:mm");
+    var settled = OrderStateService.IsPaymentSettled(Model);
+    var hasPin = Model.DeliveryLatitude is not null && Model.DeliveryLongitude is not null;
+    var terminal = Model.Status is OrderStatus.Cancelled or OrderStatus.Failed or OrderStatus.Delivered;
+    var remaining = new[] { OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Ready,
+        OrderStatus.OutForDelivery, OrderStatus.Delivered };
+    var history = Model.History.OrderBy(change => change.AtUtc).ThenBy(change => change.EventId).ToArray();
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-action="Index">@T["Nav.Orders"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">#@Model.OrderId</li>
+    </ol>
+</nav>
+<div class="sb-pagehead">
+    <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h1 class="sb-title mb-0">@ViewData["Title"]</h1>
+            <span class="sb-pill sb-pill--dot">@T["Status." + Model.Status]</span>
+        </div>
+        <p class="sb-lead">@Model.Hub.Name · @Model.DeliveryAddress</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.Status is OrderStatus.Placed or OrderStatus.Confirmed)
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.OrderId" method="post" data-confirm="@T["Orders.CancelConfirm"]">
+                <button class="btn btn-outline-danger" type="submit">@T["Orders.Cancel"]</button>
+            </form>
+        }
+        @if (Model.Status == OrderStatus.Placed && Model.Snapshot is not null)
+        {
+            <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.OrderId">@T["Orders.Edit"]</a>
+        }
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-12 col-lg-7">
+        <section class="sb-panel mb-3" aria-labelledby="order-progress">
+            <div class="sb-panel__head"><h2 id="order-progress">@T["Track.Progress"]</h2></div>
+            <div class="sb-panel__body">
+                <ol class="sb-order-timeline">
+                    <li class="is-recorded @(Model.Status == OrderStatus.Placed ? "is-current" : "")">
+                        <strong>@T["Status.Placed"]</strong><time>@VietnamTime(Model.CreatedAtUtc) ICT</time>
+                    </li>
+                    @foreach (var change in history)
+                    {
+                        <li class="is-recorded @(Model.Status == change.To ? "is-current" : "")">
+                            <strong>@T["Status." + change.To]</strong><time>@VietnamTime(change.AtUtc) ICT</time>
+                            @if (!string.IsNullOrWhiteSpace(change.Reason)) { <p class="mb-0">@change.Reason</p> }
+                        </li>
+                    }
+                    @if (Model.Status != OrderStatus.Placed && !history.Any(change => change.To == Model.Status))
+                    {
+                        <li class="is-recorded is-current"><strong>@T["Status." + Model.Status]</strong></li>
+                    }
+                    @if (!terminal)
+                    {
+                        foreach (var stage in remaining.Where(stage => stage > Model.Status))
+                        {
+                            <li>@T["Status." + stage]</li>
+                        }
+                    }
+                </ol>
+                @if (Model.Status == OrderStatus.Placed && Model.Snapshot is not null) { <p class="sb-track-note small mb-0">@T["Orders.EditHint"]</p> }
+            </div>
+        </section>
+        <section class="sb-panel" aria-labelledby="order-delivery">
+            <div class="sb-panel__head"><h2 id="order-delivery">@T[hasPin ? "Track.Map" : "Orders.DeliveryAddress"]</h2>
+                <small>@Model.DistanceKm.ToString("0.00") km</small></div>
+            <div class="sb-panel__body">
+                @if (hasPin)
+                {
+                    <div class="sb-delivery-map mb-3" data-delivery-map
+                         data-lat="@Model.Hub.Latitude.ToString(CultureInfo.InvariantCulture)"
+                         data-lng="@Model.Hub.Longitude.ToString(CultureInfo.InvariantCulture)" data-hub="@Model.Hub.Name"
+                         data-destination-lat="@Model.DeliveryLatitude!.Value.ToString(CultureInfo.InvariantCulture)"
+                         data-destination-lng="@Model.DeliveryLongitude!.Value.ToString(CultureInfo.InvariantCulture)"></div>
+                }
+                <p class="mb-0">@Model.DeliveryAddress</p>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-5">
+        <section class="sb-panel mb-3" aria-labelledby="order-payment">
+            <div class="sb-panel__head"><h2 id="order-payment">@T["Orders.Method"]</h2></div>
+            <div class="sb-panel__body">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                    <span class="sb-payment-brand" data-method="@Model.PaymentMethod">@T["Pay." + Model.PaymentMethod]</span>
+                    <strong>@T.Money(Model.Total)</strong>
+                </div>
+                @if (Model.Status == OrderStatus.Placed && Model.PaymentMethod != PaymentMethod.Cod && !settled)
+                {
+                    <p class="text-muted">@T["Orders.PaymentPending"]</p>
+                    @if (Model.PayPalCaptureStartedAt is not null)
+                    {
+                        <a class="btn btn-primary" asp-action="PayPalReturn" asp-route-id="@Model.OrderId"
+                           asp-route-token="@Model.PayPalRemoteOrderId">@T["PayPal.Check"]</a>
+                    }
+                    else if (Model.PayPalAttemptId is not null)
+                    {
+                        <form asp-action="StartPayPal" asp-route-id="@Model.OrderId" method="post">
+                            <button class="btn btn-primary" type="submit">@T["PayPal.Approve"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="RetryPayment" asp-route-id="@Model.OrderId" method="post">
+                            <input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+                            <button class="btn btn-primary" type="submit">@T["Orders.RetryPayment"]</button>
+                        </form>
+                    }
+                }
+                @foreach (var payment in Model.Payments.OrderByDescending(payment => payment.TxnId))
+                {
+                    <div class="border-top py-2 small">
+                        <strong>@T["Orders.Txn." + payment.Kind] · @T.Money(payment.Amount)</strong>
+                        @if (payment.Currency == "USD" && payment.ChargedAmount is decimal usd)
+                        {
+                            <span> · @usd.ToString("0.00", CultureInfo.InvariantCulture) USD</span>
+                        }
+                        <br /><span class="text-muted text-break">@(payment.Succeeded ? payment.ExternalReference : T["Orders.PaymentDeclined"])</span>
+                        @if (payment.RefundOfTxnId is int chargeId)
+                        {
+                            <br /><span class="text-muted">@T["Orders.RefundOf"] #@chargeId</span>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+        <section class="sb-panel" aria-labelledby="order-price">
+            <div class="sb-panel__head"><h2 id="order-price">@T["Checkout.OrderSummary"]</h2></div>
+            <div class="sb-panel__body">
+                <ul class="list-unstyled mb-3">
+                    @foreach (var line in Model.Lines.OrderBy(line => line.LineNo))
+                    {
+                        <li class="d-flex justify-content-between gap-2 border-bottom py-2">
+                            <span><strong>@line.Quantity × @MenuVisuals.Name(line.ItemName, line.ItemNameEn, T.Language)</strong><br /><small class="text-muted">@line.BrandName</small></span>
+                            <span class="text-nowrap">@T.Money(line.UnitPrice * line.Quantity)</span>
+                        </li>
+                    }
+                </ul>
+                <partial name="_Price" model="new OrderPriceViewModel(Model)" />
+                @if (Model.Snapshot?.VoucherCode is { } code)
+                {
+                    <p class="text-muted small mt-3 mb-0">@T["Orders.Voucher"] · @code</p>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+@section Scripts {
+    @if (hasPin)
+    {
+        <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
+        <script src="~/lib/leaflet/leaflet.js"></script>
+        <script src="~/js/delivery-map.js" asp-append-version="true"></script>
+    }
+}

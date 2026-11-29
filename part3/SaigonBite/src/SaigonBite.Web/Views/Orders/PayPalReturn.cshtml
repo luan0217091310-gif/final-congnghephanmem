@@ -1,0 +1,20 @@
+@using System.Globalization
+@using SaigonBite.Core.Entities
+@model Order
+@{
+    ViewData["Title"] = T["PayPal.Confirm"];
+}
+<div class="row justify-content-center">
+    <section class="sb-panel col-12 col-md-6" aria-labelledby="paypal-title">
+        <div class="sb-panel__head"><h1 class="h5 mb-0" id="paypal-title">@T["PayPal.Confirm"]</h1></div>
+        <div class="sb-panel__body">
+            <p>@T["Orders.Order"] #@Model.OrderId · @T.Money(Model.Total)</p>
+            <p class="h4">@Model.PayPalUsd?.ToString("0.00", CultureInfo.InvariantCulture) USD</p>
+            <form asp-action="CompletePayPal" asp-route-id="@Model.OrderId" method="post">
+                <input type="hidden" name="token" value="@Model.PayPalRemoteOrderId" />
+                <button class="btn btn-primary" type="submit">@T["PayPal.Check"]</button>
+                <a class="btn btn-link" asp-action="Detail" asp-route-id="@Model.OrderId">@T["Orders.Detail"]</a>
+            </form>
+        </div>
+    </section>
+</div>

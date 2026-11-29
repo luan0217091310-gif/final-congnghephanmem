@@ -1,0 +1,20 @@
+@using System.Globalization
+@model OrderPriceViewModel
+@{
+    var culture = CultureInfo.GetCultureInfo(T.Language == "vi" ? "vi-VN" : "en-US");
+    string Amount(decimal value) => $"{value.ToString("#,0.#####", culture)} {T["Common.Currency"]}";
+}
+<dl class="mb-0">
+    <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Subtotal"]</dt><dd>@T.Money(Model.Subtotal)</dd></div>
+    <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Quiet"]</dt><dd>@Amount(-Model.QuietKitchen)</dd></div>
+    <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Voucher"]</dt><dd>@Amount(-Model.Voucher)</dd></div>
+    <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Food"]</dt><dd>@Amount(Model.Food)</dd></div>
+    <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Delivery"]</dt><dd>@T.Money(Model.Delivery)</dd></div>
+    <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Rush"]</dt><dd>@T.Money(Model.Rush)</dd></div>
+    @if (Model.Rain > 0)
+    {
+        <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Rain"]</dt><dd>@T.Money(Model.Rain)</dd></div>
+    }
+    <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Raw"]</dt><dd>@Amount(Model.Raw)</dd></div>
+    <div class="d-flex justify-content-between gap-2 border-top pt-2"><dt>@T["Orders.Total"]</dt><dd class="fw-bold sb-price mb-0">@T.Money(Model.Total)</dd></div>
+</dl>

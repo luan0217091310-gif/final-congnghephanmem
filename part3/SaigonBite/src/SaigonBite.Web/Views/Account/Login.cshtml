@@ -1,0 +1,38 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = T["Login.Title"];
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <h1 class="h3 mb-3">@T["Login.Title"]</h1>
+        @if (Model.Demo)
+        {
+            <p class="text-muted small">@T["Login.DemoHint"]</p>
+        }
+
+        <form asp-action="Login" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div class="mb-3">
+                <label asp-for="AccountType" class="form-label">@T["Accounts.Type"]</label>
+                <select asp-for="AccountType" class="form-select">
+                    <option value="">@T["Login.Automatic"]</option>
+                    <option value="Local">@T["Role.LocalCustomer"]</option>
+                    <option value="Tourist">@T["Role.ForeignTourist"]</option>
+                    <option value="Staff">@T["Login.Staff"]</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label asp-for="UserName" class="form-label">@T["Login.User"]</label>
+                <input asp-for="UserName" class="form-control" autocomplete="username" maxlength="120" autofocus required />
+            </div>
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label">@T["Login.Password"]</label>
+                <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" maxlength="256" required />
+            </div>
+            <button type="submit" class="btn btn-primary">@T["Login.Submit"]</button>
+            <a asp-action="Register" class="btn btn-link">@T["Accounts.Register"]</a>
+        </form>
+    </div>
+</div>

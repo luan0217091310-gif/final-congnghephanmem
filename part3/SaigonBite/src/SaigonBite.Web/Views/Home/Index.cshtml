@@ -1,0 +1,97 @@
+﻿@model LandingViewModel
+@{
+    ViewData["Title"] = T["Nav.Home"];
+    var dishes = new[] { "Phở bò", "Bánh mì", "Cơm tấm", "Gỏi cuốn", "Bún bò Huế", "Cơm gà", "Chè", "Cà phê sữa đá", "Trà đá" };
+}
+
+<div class="sb-landing">
+    <section class="sb-landing-hero" aria-labelledby="landing-title">
+        <div class="sb-landing-hero__copy">
+            <p class="sb-landing-eyebrow">@T["Landing.Eyebrow"]</p>
+            <h1 id="landing-title" class="sb-landing-title">
+                <span>@T["Landing.TitleLead"]</span>
+                <span class="sb-landing-title__accent">@T["Landing.TitleAccent"]</span>
+            </h1>
+            <p class="sb-landing-lead">@T["Landing.Lead"]</p>
+            <div class="sb-landing-actions">
+                @if (Model.OrderHubId is int hubId)
+                {
+                    <a class="btn btn-primary btn-lg sb-landing-cta" asp-controller="Menu" asp-action="Hub" asp-route-id="@hubId">
+                        @T["Landing.Order"] <partial name="_Icon" model='"arrow"' />
+                    </a>
+                }
+                else
+                {
+                    <a class="btn btn-primary btn-lg sb-landing-cta" asp-controller="Menu" asp-action="Index">
+                        @T["Landing.Order"] <partial name="_Icon" model='"arrow"' />
+                    </a>
+                }
+                <a class="sb-landing-link" asp-controller="Account" asp-action="Register">@T["Landing.Register"]</a>
+            </div>
+        </div>
+        <figure class="sb-landing-photo">
+            <img src="~/images/menu/comtam_hero.jpg" alt="@T["Landing.PhotoAlt"]" width="960" height="600" fetchpriority="high" />
+            <figcaption class="sb-landing-badge"><partial name="_Icon" model='"pin"' /> @T["Landing.Coverage"]</figcaption>
+        </figure>
+    </section>
+
+    @* decorative: the dish names repeat twice so the loop is seamless; screen readers skip the band *@
+    <div class="sb-landing-marquee" aria-hidden="true">
+        <div class="sb-landing-marquee__track">
+            @for (var copy = 0; copy < 2; copy++)
+            {
+                foreach (var dish in dishes)
+                {
+                    <span>@dish</span><span class="sb-landing-marquee__dot">✦</span>
+                }
+            }
+        </div>
+    </div>
+
+    <section class="sb-landing-section" aria-labelledby="landing-steps">
+        <h2 id="landing-steps" class="sb-landing-h2">@T["Landing.StepsTitle"]</h2>
+        <ol class="sb-landing-steps">
+            @for (var step = 1; step <= 3; step++)
+            {
+                <li>
+                    <span class="sb-landing-steps__no" aria-hidden="true">0@(step)</span>
+                    <h3>@T[$"Landing.Step{step}"]</h3>
+                    <p>@T[$"Landing.Step{step}Text"]</p>
+                </li>
+            }
+        </ol>
+    </section>
+
+    @if (Model.Hubs.Count > 0)
+    {
+        <section class="sb-landing-section" aria-labelledby="landing-hubs">
+            <div class="sb-landing-section__head">
+                <h2 id="landing-hubs" class="sb-landing-h2">@T["Landing.KitchensTitle"]</h2>
+                <p class="text-muted mb-0">@T["Landing.KitchensLead"]</p>
+            </div>
+            <ul class="sb-landing-hubs">
+                @foreach (var hub in Model.Hubs)
+                {
+                    <li>
+                        <a asp-controller="Menu" asp-action="Hub" asp-route-id="@hub.HubId" class="sb-landing-hub">
+                            <span class="sb-landing-hub__main">
+                                <strong>@hub.Name</strong>
+                                <span class="sb-landing-hub__meta">@hub.Address</span>
+                                @if (hub.Brands.Count > 0)
+                                {
+                                    <span class="sb-landing-hub__brands">@string.Join(" · ", hub.Brands)</span>
+                                }
+                            </span>
+                            <span class="sb-landing-status @(hub.Busy ? "is-busy" : hub.Quiet ? "is-quiet" : "")">
+                                @(hub.Busy ? T["Store.Busy"] : hub.Quiet ? T["Store.QuietTitle"] : T["Store.Open"])
+                            </span>
+                            <span class="sb-landing-hub__go"><partial name="_Icon" model='"arrow"' /></span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <p class="sb-landing-note">@T["Home.DemoNote"]</p>
+</div>

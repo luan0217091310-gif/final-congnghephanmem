@@ -1,0 +1,34 @@
+@using SaigonBite.Core.Domain
+@model AccountForm
+@{
+    var editing = Model.Id is not null;
+    ViewData["Title"] = T[editing ? "Accounts.Edit" : "Accounts.Create"];
+}
+<div class="sb-pagehead">
+    <h1 class="sb-title">@ViewData["Title"]</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">@T["Nav.Users"]</a>
+</div>
+@if (!editing)
+{
+    <nav class="d-flex gap-2 flex-wrap mb-3" aria-label="@T["Accounts.Type"]">
+        @foreach (var role in Enum.GetValues<UserRole>())
+        {
+            <a asp-action="Create" asp-route-role="@role" aria-current="@(role == Model.Role ? "page" : null)"
+               class="btn btn-sm @(role == Model.Role ? "btn-primary" : "btn-outline-secondary")">@T["Role." + role]</a>
+        }
+    </nav>
+}
+<form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" class="sb-panel col-12 col-lg-7">
+    <div class="sb-panel__body">
+        <input type="hidden" asp-for="Role" />
+        @if (editing)
+        {
+            <input type="hidden" asp-for="RowVersion" />
+            <p class="text-muted">@T["Role." + Model.Role]</p>
+        }
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+        <span asp-validation-for="Role" class="field-error d-block"></span>
+        <partial name="~/Views/Account/_Fields.cshtml" model="Model" />
+        <button type="submit" class="btn btn-primary">@T["Common.Save"]</button>
+    </div>
+</form>

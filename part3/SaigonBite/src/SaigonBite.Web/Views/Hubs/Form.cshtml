@@ -1,0 +1,98 @@
+@using System.Globalization
+@model HubFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    var culture = CultureInfo.GetCultureInfo(T.Language == "vi" ? "vi-VN" : "en-US");
+    ViewData["Title"] = T[isNew ? "Hubs.Create" : "Hubs.Edit"];
+    var proposed = Model.Capacity is > 0 ? (decimal)Model.ActiveOrders / Model.Capacity.Value : (decimal?)null;
+}
+<div class="sb-pagehead">
+    <h1 class="sb-title">@ViewData["Title"]</h1>
+    <a class="btn btn-outline-secondary" asp-action="Index">@T["Common.Cancel"]</a>
+</div>
+<form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)"
+      method="post" class="row g-3" data-hub-form data-active-orders="@Model.ActiveOrders" data-language="@culture.Name"
+      data-busy="@T["Hubs.Busy"]" data-quiet="@T["Hubs.Quiet"]" data-open="@T["Hubs.Open"]">
+    <div asp-validation-summary="ModelOnly" class="field-error"></div>
+    <input type="hidden" asp-for="RowVersion" />
+    <div class="col-12 col-lg-7">
+        <section class="sb-panel" aria-labelledby="hub-details">
+            <div class="sb-panel__head"><h2 id="hub-details">@T["Hubs.Location"]</h2></div>
+            <div class="sb-panel__body">
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">@T["Common.Name"]</label>
+                    <input asp-for="Name" class="form-control" maxlength="120" required />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Address" class="form-label">@T["Hubs.Address"]</label>
+                    <input asp-for="Address" class="form-control" maxlength="255" required />
+                    <span asp-validation-for="Address" class="field-error"></span>
+                </div>
+                <p class="text-muted small mb-2">@T["Hubs.MapHint"]</p>
+                <div class="sb-delivery-map mb-3" data-delivery-map data-pick-hub
+                     data-lat="@Model.Latitude?.ToString(CultureInfo.InvariantCulture)"
+                     data-lng="@Model.Longitude?.ToString(CultureInfo.InvariantCulture)"
+                     aria-label="@T["Hubs.Location"]"></div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label asp-for="Latitude" class="form-label">@T["Hubs.Latitude"]</label>
+                        <input asp-for="Latitude" type="number" step="any" min="-90" max="90" class="form-control" required />
+                        <span asp-validation-for="Latitude" class="field-error"></span>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Longitude" class="form-label">@T["Hubs.Longitude"]</label>
+                        <input asp-for="Longitude" type="number" step="any" min="-180" max="180" class="form-control" required />
+                        <span asp-validation-for="Longitude" class="field-error"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-5">
+        <section class="sb-panel h-100" aria-labelledby="hub-capacity">
+            <div class="sb-panel__head"><h2 id="hub-capacity">@T["Hubs.Capacity"]</h2></div>
+            <div class="sb-panel__body">
+                <label asp-for="Capacity" class="form-label">@T["Hubs.Slots"]</label>
+                <input asp-for="Capacity" type="number" step="1" min="1" max="2147483647" class="form-control" required data-hub-capacity />
+                <span asp-validation-for="Capacity" class="field-error"></span>
+                <p class="mt-3 mb-1">@T["Hubs.ActiveOrders"] <strong>@Model.ActiveOrders</strong></p>
+                @if (Model.CurrentCapacity is int saved)
+                {
+                    <p class="mb-1">@T["Hubs.CurrentLoad"] <strong>@T.Percent((decimal)Model.ActiveOrders / saved)</strong></p>
+                }
+                <p class="mb-0">@T["Hubs.Preview"] <output class="fw-semibold" for="Capacity" data-hub-preview>
+                    @(proposed is decimal load ? load.ToString("P1", culture) : "—")
+                </output></p>
+                <p class="text-muted small mb-0 mt-1" data-hub-status></p>
+            </div>
+        </section>
+    </div>
+    <div class="col-12">
+        <fieldset class="sb-panel">
+            <legend class="float-none w-auto ms-3 px-1 h5">@T["Hubs.Brands"]</legend>
+            <div class="sb-panel__body">
+                @if (Model.BrandOptions.Count == 0) { <p class="text-muted mb-0">@T["Hubs.NoBrands"]</p> }
+                <div class="row g-2">
+                    @foreach (var brand in Model.BrandOptions)
+                    {
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <label class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" name="BrandIds" value="@brand.Id"
+                                       checked="@(Model.BrandIds.Contains(brand.Id))" />
+                                <span class="form-check-label">@brand.Name @(!brand.Active ? "(" + T["Hubs.Inactive"] + ")" : "")</span>
+                            </label>
+                        </div>
+                    }
+                </div>
+                <span asp-validation-for="BrandIds" class="field-error"></span>
+            </div>
+        </fieldset>
+    </div>
+    <div class="col-12"><button type="submit" class="btn btn-primary">@T["Common.Save"]</button></div>
+</form>
+@section Scripts {
+    <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
+    <script src="~/lib/leaflet/leaflet.js"></script>
+    <script src="~/js/delivery-map.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,42 @@
+@using System.Security.Claims
+@model IReadOnlyList<AccountProfile>
+@{
+    ViewData["Title"] = T["Nav.Users"];
+    var current = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+<div class="sb-pagehead">
+    <h1 class="sb-title">@ViewData["Title"]</h1>
+    <a asp-action="Create" class="btn btn-primary">@T["Accounts.Create"]</a>
+</div>
+<div class="sb-panel table-responsive">
+    <table class="table mb-0 align-middle">
+        <thead><tr><th scope="col">@T["Accounts.Name"]</th><th scope="col">@T["Accounts.Type"]</th>
+            <th scope="col">@T["Accounts.Status"]</th><th scope="col">@T["Accounts.Actions"]</th></tr></thead>
+        <tbody>
+            @foreach (var account in Model)
+            {
+                <tr>
+                    <th scope="row">@account.Name</th>
+                    <td>@T["Role." + account.Role]</td>
+                    <td>@T[account.Active ? "Common.Active" : "Accounts.Inactive"]</td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a asp-action="Edit" asp-route-id="@account.Id" class="btn btn-sm btn-outline-secondary">@T["Common.Edit"]</a>
+                            @if (current != account.Id.ToString())
+                            {
+                                <form asp-action="SetActive" asp-route-id="@account.Id" method="post"
+                                      data-confirm="@(account.Active ? T["Accounts.LockConfirm"] : "")">
+                                    <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(account.RowVersion)" />
+                                    <input type="hidden" name="active" value="@((!account.Active).ToString().ToLowerInvariant())" />
+                                    <button class="btn btn-sm @(account.Active ? "btn-outline-danger" : "btn-outline-secondary")" type="submit">
+                                        @T[account.Active ? "Common.Deactivate" : "Common.Activate"]
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

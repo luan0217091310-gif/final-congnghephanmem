@@ -1,0 +1,31 @@
+@model IReadOnlyList<CustomerOrderRow>
+@{
+    ViewData["Title"] = T["Nav.Orders"];
+}
+<div class="sb-pagehead">
+    <h1 class="sb-title">@ViewData["Title"]</h1>
+    <a class="btn btn-primary" asp-controller="Menu" asp-action="Index">@T["Nav.Menu"]</a>
+</div>
+@if (Model.Count == 0)
+{
+    <p class="text-muted">@T["Orders.Empty"]</p>
+}
+<div class="row g-3">
+    @foreach (var order in Model)
+    {
+        <div class="col-12 col-md-6 col-lg-4">
+            <section class="sb-panel" aria-labelledby="customer-order-@order.Id">
+                <div class="sb-panel__head">
+                    <h2 id="customer-order-@order.Id">@T["Orders.Order"] #@order.Id</h2>
+                    <small>@T["Status." + order.Status]</small>
+                </div>
+                <div class="sb-panel__body">
+                    <p class="mb-1">@order.HubName</p>
+                    <p class="text-muted small mb-2">@T["Pay." + order.Method]</p>
+                    <p class="fw-semibold">@T.Money(order.Total)</p>
+                    <a asp-action="Detail" asp-route-id="@order.Id" class="btn btn-outline-secondary btn-sm">@T["Orders.Detail"]</a>
+                </div>
+            </section>
+        </div>
+    }
+</div>

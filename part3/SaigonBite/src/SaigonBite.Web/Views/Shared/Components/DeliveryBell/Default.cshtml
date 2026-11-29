@@ -1,0 +1,25 @@
+@using SaigonBite.Core.Domain
+@model SaigonBite.Web.Components.DeliveryBellModel
+@{
+    var message = Model.Waiting == 0
+        ? T["Nav.NothingWaiting"]
+        : string.Format(T[Model.Role == UserRole.Admin ? "Nav.WaitingAdmin" : "Nav.WaitingShipper"], Model.Waiting);
+}
+<div class="dropdown sb-bell">
+    <button class="sb-icon-btn sb-bell__btn" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+            title="@T["Nav.Notifications"]" aria-label="@T["Nav.Notifications"]@(Model.Waiting > 0 ? ": " + Model.Waiting : "")">
+        <partial name="_Icon" model='"bell"' />
+        @if (Model.Waiting > 0)
+        {
+            <span class="sb-bell__count" aria-hidden="true">@(Model.Waiting > 9 ? "9+" : Model.Waiting.ToString())</span>
+        }
+    </button>
+    <div class="dropdown-menu dropdown-menu-end sb-bell__menu">
+        <div class="sb-bell__title">@T["Nav.Notifications"]</div>
+        <p class="sb-bell__text" role="status">@message</p>
+        @if (Model.Waiting > 0)
+        {
+            <a class="btn btn-sm btn-primary" asp-controller="Deliveries" asp-action="Index">@T["Nav.Open"]</a>
+        }
+    </div>
+</div>

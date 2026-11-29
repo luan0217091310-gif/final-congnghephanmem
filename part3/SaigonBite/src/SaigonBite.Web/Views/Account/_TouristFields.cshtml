@@ -1,0 +1,18 @@
+@model AccountForm
+<div class="mb-3">
+    <label asp-for="Nationality" class="form-label">@T["Accounts.Nationality"]</label>
+    <input asp-for="Nationality" class="form-control" maxlength="60" required />
+    <span asp-validation-for="Nationality" class="field-error"></span>
+</div>
+<div class="row g-2 mb-3">
+    <div class="col-8">
+        <label asp-for="Hotel" class="form-label">@T["Orders.Hotel"]</label>
+        <input asp-for="Hotel" class="form-control" maxlength="200" />
+        <span asp-validation-for="Hotel" class="field-error"></span>
+    </div>
+    <div class="col-4">
+        <label asp-for="Room" class="form-label">@T["Orders.Room"]</label>
+        <input asp-for="Room" class="form-control" maxlength="40" />
+        <span asp-validation-for="Room" class="field-error"></span>
+    </div>
+</div>

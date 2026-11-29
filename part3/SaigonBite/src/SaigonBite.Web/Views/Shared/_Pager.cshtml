@@ -1,0 +1,55 @@
+@using Microsoft.AspNetCore.Routing
+@model PagerViewModel
+@{
+    // Previous / numbers / Next for a long list. Every link keeps the filters in Model.Route, so paging never loses the search.
+    var window = Model.Window;
+    string Link(int page)
+    {
+        var values = new RouteValueDictionary();
+        foreach (var (key, value) in Model.Route)
+        {
+            if (!string.IsNullOrEmpty(value)) values[key] = value;
+        }
+        values["page"] = page;
+        return Url.Action(Model.Action, values)!;
+    }
+}
+@if (window.TotalItems > 0)
+{
+    <div class="sb-pager">
+        <span class="sb-pager__info">@string.Format(T["Pager.Showing"], window.FirstItem, window.LastItem, window.TotalItems)</span>
+        @if (window.TotalPages > 1)
+        {
+            <nav aria-label="@T["Pager.Label"]">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(window.HasPrevious ? "" : "disabled")">
+                        @if (window.HasPrevious)
+                        {
+                            <a class="page-link" href="@Link(window.Page - 1)" rel="prev">@T["Pager.Previous"]</a>
+                        }
+                        else
+                        {
+                            <span class="page-link">@T["Pager.Previous"]</span>
+                        }
+                    </li>
+                    @foreach (var number in window.Numbers())
+                    {
+                        <li class="page-item @(number == window.Page ? "active" : "")">
+                            <a class="page-link" href="@Link(number)" aria-current="@(number == window.Page ? "page" : null)">@number</a>
+                        </li>
+                    }
+                    <li class="page-item @(window.HasNext ? "" : "disabled")">
+                        @if (window.HasNext)
+                        {
+                            <a class="page-link" href="@Link(window.Page + 1)" rel="next">@T["Pager.Next"]</a>
+                        }
+                        else
+                        {
+                            <span class="page-link">@T["Pager.Next"]</span>
+                        }
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+}

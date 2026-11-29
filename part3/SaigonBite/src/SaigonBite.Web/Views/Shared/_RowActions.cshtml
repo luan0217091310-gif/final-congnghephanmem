@@ -1,0 +1,11 @@
+@* Edit + deactivate / reactivate for one row of a catalog or voucher list. Icon buttons carry a title and an aria-label (no text-only meaning). *@
+@model (int Id, bool Active)
+<a class="sb-icon-btn" asp-action="Edit" asp-route-id="@Model.Id" title="@T["Common.Edit"]" aria-label="@T["Common.Edit"]"><partial name="_Icon" model='"pencil"' /></a>
+<form asp-action="SetActive" method="post" class="d-inline" data-confirm="@(Model.Active ? T["Common.ConfirmDeactivate"] : "")">
+    <input type="hidden" name="id" value="@Model.Id" />
+    <input type="hidden" name="active" value="@((!Model.Active).ToString().ToLowerInvariant())" />
+    <button type="submit" class="sb-icon-btn @(Model.Active ? "sb-icon-btn--danger" : "sb-icon-btn--ok")"
+            title="@(Model.Active ? T["Common.Deactivate"] : T["Common.Activate"])" aria-label="@(Model.Active ? T["Common.Deactivate"] : T["Common.Activate"])">
+        <partial name="_Icon" model='Model.Active ? "archive" : "undo"' />
+    </button>
+</form>

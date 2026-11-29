@@ -1,0 +1,156 @@
+@using System.Globalization
+@model HubStoreViewModel
+@{
+    var menu = Model.Menu;
+    var hub = Model.Hub;
+    var dishes = menu.Brands.SelectMany(brand => brand.Items.Select(item => new
+        { Item = item, Brand = brand.BrandName }))
+        .OrderBy(dish => dish.Item.ItemId).ToArray();
+    var categories = dishes.Select(dish => dish.Item.CategoryName).Distinct().Order().ToArray();
+    var canOrder = !User.Identity!.IsAuthenticated || User.IsInRole("LocalCustomer") || User.IsInRole("ForeignTourist");
+    var quiet = hub.Load.IsBelowQuietKitchenThreshold;
+    var atCapacity = hub.Load.IsAtOrAboveProtectionThreshold;
+    ViewData["Title"] = menu.HubName;
+    ViewData["StoreAddress"] = hub.Address;
+    ViewData["StoreBasket"] = canOrder;
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">@T["Nav.Home"]</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">@T["Menu.AllHubs"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@menu.HubName</li>
+    </ol>
+</nav>
+<div class="sb-store" data-store data-lang="@T.Language" data-currency="@T["Common.Currency"]"
+     data-quiet="@(quiet ? "0.10" : "0")" data-unit="@T["Store.Quantity"]" data-dishes="@T["Store.DishCount"]">
+    <section class="sb-store-hero" aria-labelledby="store-name">
+        <div class="sb-store-photos" aria-hidden="true">
+            <img src="~/images/menu/comtam_hero.jpg" alt="" fetchpriority="high" />
+            <img src="~/images/menu/pho.jpg" alt="" />
+            <img src="~/images/menu/banhmi.jpg" alt="" />
+            <img src="~/images/menu/goicuon.jpg" alt="" />
+            <img src="~/images/menu/bunbo.jpg" alt="" />
+        </div>
+        <div class="sb-store-banner">
+            <div>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <h1 id="store-name" class="sb-title mb-0">@menu.HubName</h1>
+                    <span class="sb-pill @(atCapacity ? "sb-pill--error" : "sb-pill--success")">@T[atCapacity ? "Store.Busy" : "Store.Open"]</span>
+                </div>
+                <p class="text-muted small mb-0 mt-1">
+                    <partial name="_Icon" model='"pin"' /> @hub.Address
+                </p>
+            </div>
+            @if (quiet)
+            {
+                <div class="sb-store-promo">
+                    <strong>@T["Store.QuietTitle"]</strong>
+                </div>
+            }
+        </div>
+    </section>
+    <div class="sb-store-toolbar">
+        <div class="sb-store-filters" role="group" aria-label="@T["Store.Categories"]">
+            <button type="button" class="sb-store-chip" data-category="" aria-pressed="true">@T["Store.All"]</button>
+            @foreach (var category in categories)
+            {
+                <button type="button" class="sb-store-chip" data-category="@category" aria-pressed="false">@category</button>
+            }
+        </div>
+        <nav class="sb-store-filters" aria-label="@T["Menu.AllHubs"]">
+            @foreach (var candidate in Model.Nearby)
+            {
+                <a class="sb-store-chip" asp-action="Hub" asp-route-id="@candidate.HubId"
+                   aria-current="@(candidate.HubId == hub.HubId ? "page" : null)">
+                    @candidate.Name
+                </a>
+            }
+        </nav>
+    </div>
+    <div class="sb-store-layout">
+        <section aria-labelledby="store-dishes">
+            <div class="sb-store-subhead"><h2 id="store-dishes" class="h5 mb-0">@T["Store.Popular"]</h2>
+                <span class="text-muted small" data-dish-count>@dishes.Length @T["Store.DishCount"]</span>
+            </div>
+            @if (dishes.Length == 0)
+            {
+                <p class="text-muted">@T["Menu.Empty"]</p>
+            }
+            <p class="text-muted" data-store-no-results hidden>@T["Store.NoResults"]</p>
+            <div class="sb-store-grid">
+                @foreach (var dish in dishes)
+                {
+                    var item = dish.Item;
+                    var name = MenuVisuals.Name(item.Name, item.NameEn, T.Language);
+                    var description = MenuVisuals.Description(item, T.Language);
+                    <article class="sb-store-dish" data-dish data-id="@item.ItemId" data-name="@name"
+                             data-search="@item.Name @item.NameEn"
+                             data-group="@item.CategoryName" data-price="@item.Price.ToString(CultureInfo.InvariantCulture)">
+                        @if (item.PhotoPath is { } photo)
+                        {
+                            <img class="sb-store-thumb" src="@Url.Content("~/" + photo)" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="sb-store-thumb sb-store-thumb--fallback" aria-hidden="true"><partial name="_Icon" model='"utensils"' /></div>
+                        }
+                        <div class="sb-store-dish-body">
+                            <span class="small text-muted">@dish.Brand</span>
+                            <h3>@name</h3>
+                            @if (description is not null)
+                            {
+                                <p class="small text-muted mb-2">@description</p>
+                            }
+                            <div class="sb-store-dish-price">
+                                <strong>@T.Money(item.Price)</strong>
+                                @if (canOrder && !atCapacity)
+                                {
+                                    <div class="sb-store-stepper">
+                                        <button type="button" data-minus hidden aria-label="@T["Store.Remove"] @name">−</button>
+                                        <span data-count hidden>0</span>
+                                        <button type="button" data-plus aria-label="@T["Store.Add"] @name">+</button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+            <a class="sb-store-credits small" href="~/images/menu/credits.txt">@T["Store.Credits"]</a>
+        </section>
+        @if (canOrder)
+        {
+            <aside class="sb-panel sb-store-basket" aria-labelledby="store-basket">
+                <div class="sb-panel__head"><h2 id="store-basket">@T["Store.Basket"]</h2><small data-basket-count aria-live="polite">0</small></div>
+                <div class="sb-panel__body">
+                    <p class="text-muted small" data-basket-empty>@T["Store.Empty"]</p>
+                    <ul class="sb-basket-lines list-unstyled" data-basket-lines></ul>
+                    <dl>
+                        <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Subtotal"]</dt><dd data-basket-subtotal>@T.Money(0)</dd></div>
+                        @if (quiet)
+                        {
+                            <div class="d-flex justify-content-between gap-2"><dt>@T["Orders.Quiet"]</dt><dd data-basket-discount>@T.Money(0)</dd></div>
+                        }
+                    </dl>
+                    @if (Model.HeavyRain)
+                    {
+                        <p class="text-muted small">@T["Store.Rain"]</p>
+                    }
+                    @if (atCapacity)
+                    {
+                        <p class="text-danger mb-0">@T["Store.Busy"]</p>
+                    }
+                    else
+                    {
+                        <a class="btn btn-primary w-100" asp-controller="Orders" asp-action="Checkout" asp-route-id="@menu.HubId" data-basket-checkout>
+                            @T["Orders.Checkout"] <span data-basket-total hidden></span>
+                        </a>
+                    }
+                </div>
+            </aside>
+        }
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/hub-store.js" asp-append-version="true"></script>
+}

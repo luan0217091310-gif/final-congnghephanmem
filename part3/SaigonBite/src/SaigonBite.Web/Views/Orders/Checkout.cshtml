@@ -1,0 +1,155 @@
+@using System.Globalization
+@using SaigonBite.Core.Pricing
+@model CheckoutViewModel
+@{
+    var menu = Model.Menu!;
+    var edit = Model.EditOrderId is int;
+    var targetId = Model.EditOrderId ?? menu.HubId;
+    ViewData["Title"] = T[edit ? "Orders.Edit" : "Checkout.ConfirmTitle"];
+    var hasQuote = Model.Quote is not null;
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-controller="Menu" asp-action="Hub" asp-route-id="@menu.HubId">@T["Nav.Menu"]</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@T["Orders.Checkout"]</li>
+    </ol>
+</nav>
+<div class="sb-pagehead">
+    <div>
+        <h1 class="sb-title">@ViewData["Title"]</h1>
+        <p class="sb-lead">@menu.HubName</p>
+    </div>
+    @if (edit)
+    {
+        <a class="btn btn-outline-secondary" asp-action="Detail" asp-route-id="@targetId">@T["Orders.Detail"]</a>
+    }
+    else
+    {
+        <a class="btn btn-outline-secondary" asp-controller="Menu" asp-action="Index">@T["Menu.AllHubs"]</a>
+    }
+</div>
+
+<form method="post" asp-action="@(edit ? "ReviewEdit" : "Review")" asp-route-id="@targetId"
+      class="row g-3 @(hasQuote ? "sb-checkout-has-quote" : "")">
+    @if (edit) { <input type="hidden" asp-for="RowVersion" /> }
+    else { <input type="hidden" asp-for="RequestId" /> }
+    <div asp-validation-summary="ModelOnly" class="field-error"></div>
+    <div class="col-12 col-lg-7">
+        <section class="sb-panel mb-3" aria-labelledby="checkout-dishes">
+            <div class="sb-panel__head"><h2 id="checkout-dishes"><span class="sb-checkout-step" aria-hidden="true">1</span>@T["Orders.Dishes"]</h2></div>
+            <div class="sb-panel__body"><partial name="_CheckoutItems" model="Model" /></div>
+        </section>
+        @if (!edit)
+        {
+          <section class="sb-panel mb-3" aria-labelledby="checkout-address">
+            <div class="sb-panel__head"><h2 id="checkout-address"><span class="sb-checkout-step" aria-hidden="true">2</span>@T["Orders.DeliveryAddress"]</h2></div>
+            <div class="sb-panel__body">
+                <div class="mb-3">
+                    <label class="form-label" asp-for="Address">@T["Hubs.Address"]</label>
+                    <input class="form-control" asp-for="Address" maxlength="300" autocomplete="street-address"
+                           required="@(!User.IsInRole("ForeignTourist"))" />
+                    <span asp-validation-for="Address" class="field-error"></span>
+                </div>
+                @if (User.IsInRole("ForeignTourist"))
+                {
+                    <div class="row g-2 mb-3">
+                        <div class="col-8"><label asp-for="Hotel" class="form-label">@T["Orders.Hotel"]</label><input asp-for="Hotel" class="form-control" maxlength="200" /></div>
+                        <div class="col-4"><label asp-for="Room" class="form-label">@T["Orders.Room"]</label><input asp-for="Room" class="form-control" maxlength="40" /></div>
+                    </div>
+                    <span asp-validation-for="Hotel" class="field-error d-block"></span>
+                }
+                <p class="text-muted small" id="checkout-pin-help">@T["Checkout.MapHint"]</p>
+                <div class="sb-delivery-map mb-3" data-delivery-map
+                     data-lat="@menu.Latitude.ToString(CultureInfo.InvariantCulture)"
+                     data-lng="@menu.Longitude.ToString(CultureInfo.InvariantCulture)" data-hub="@menu.HubName"
+                     data-max-distance="@PricingEngine.MaxDistanceKm.ToString(CultureInfo.InvariantCulture)"
+                     data-language="@T.Language"
+                     aria-label="@T["Orders.DeliveryAddress"]"></div>
+                <p class="small mb-2" role="status" data-pin-distance hidden>@T["Orders.Distance"] <strong></strong> km</p>
+                <p class="text-danger small mb-2" role="status" data-pin-outside hidden>@T["Orders.Error.OutOfCoverage"]</p>
+                <details data-manual-pin>
+                    <summary class="small">@T["Checkout.ManualPin"]</summary>
+                    <div class="row g-2 mt-1">
+                    <div class="col-6">
+                        <label asp-for="Latitude" class="form-label">@T["Hubs.Latitude"]</label>
+                        <input asp-for="Latitude" type="number" class="form-control" step="any" min="-90" max="90" aria-describedby="checkout-pin-help" />
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Longitude" class="form-label">@T["Hubs.Longitude"]</label>
+                        <input asp-for="Longitude" type="number" class="form-control" step="any" min="-180" max="180" aria-describedby="checkout-pin-help" />
+                    </div>
+                    </div>
+                </details>
+                <span asp-validation-for="Latitude" class="field-error d-block"></span>
+                <span asp-validation-for="Longitude" class="field-error d-block"></span>
+            </div>
+          </section>
+        }
+        <section class="sb-panel mb-3" aria-labelledby="checkout-voucher">
+            <div class="sb-panel__head"><h2 id="checkout-voucher"><span class="sb-checkout-step" aria-hidden="true">@(edit ? 2 : 3)</span>@T["Orders.Voucher"]</h2></div>
+            <div class="sb-panel__body">
+                <label asp-for="VoucherCode" class="visually-hidden">@T["Orders.Voucher"]</label>
+                <input asp-for="VoucherCode" class="form-control" maxlength="40" />
+                <span asp-validation-for="VoucherCode" class="field-error d-block"></span>
+            </div>
+        </section>
+        <div class="mb-3">
+            <button type="submit" class="btn btn-outline-secondary">@T["Orders.Review"]</button>
+        </div>
+        <section class="sb-panel mb-3" aria-labelledby="checkout-method">
+            <div class="sb-panel__head"><h2 id="checkout-method"><span class="sb-checkout-step" aria-hidden="true">@(edit ? 3 : 4)</span>@T["Orders.Method"]</h2></div>
+            <div class="sb-panel__body">
+                @if (Model.Quote is { } payable)
+                {
+                    <div class="sb-payment-options" role="group" aria-labelledby="checkout-method">
+                        @foreach (var method in payable.Methods)
+                        {
+                            <label class="sb-payment-option">
+                                <input type="radio" name="PaymentMethod" value="@method" checked="@(Model.PaymentMethod == method)" />
+                                <span class="sb-payment-brand" data-method="@method" aria-hidden="true">@(method == SaigonBite.Core.Domain.PaymentMethod.Cod ? "COD" : T["Pay." + method])</span>
+                                <span>@T["Pay." + method]</span>
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="PaymentMethod" class="field-error d-block"></span>
+                    @if (Model.Demo)
+                    {
+                        <label class="form-check mt-3">
+                            <input asp-for="SimulateDecline" class="form-check-input" />
+                            <span class="form-check-label">@T["Orders.SimulateDecline"]</span>
+                        </label>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">@T["Checkout.PaymentHint"]</p>
+                }
+            </div>
+        </section>
+    </div>
+    @if (Model.Quote is { } quote)
+    {
+    <div class="col-12 col-lg-5">
+        <section class="sb-panel sb-checkout-summary" aria-labelledby="checkout-summary">
+            <div class="sb-panel__head"><h2 id="checkout-summary">@T["Checkout.OrderSummary"]</h2><small>@menu.HubName</small></div>
+            <div class="sb-panel__body">
+                    <input type="hidden" name="ExpectedTotal" value="@quote.Price.Total.ToString(CultureInfo.InvariantCulture)" />
+                    <p class="text-muted small">@T["Orders.Distance"] @quote.DistanceKm.ToString("0.00") km</p>
+                    <partial name="_Price" model="new OrderPriceViewModel(quote.Price)" />
+                    <div class="sb-checkout-actions">
+                        <strong class="d-lg-none">@T.Money(quote.Price.Total)</strong>
+                        <button type="submit" class="btn btn-primary" asp-action="@(edit ? "SaveEdit" : "Place")" asp-route-id="@targetId">@T[edit ? "Common.Save" : "Orders.Place"]</button>
+                    </div>
+            </div>
+        </section>
+    </div>
+    }
+</form>
+@section Scripts {
+    @if (!edit)
+    {
+        <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
+        <script src="~/lib/leaflet/leaflet.js"></script>
+        <script src="~/js/delivery-map.js" asp-append-version="true"></script>
+    }
+}

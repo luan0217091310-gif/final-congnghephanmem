@@ -1,0 +1,46 @@
+@model CheckoutViewModel
+@{
+    var dishes = Model.Menu!.Brands.SelectMany(brand => brand.Items.Select(item => new { Item = item, Brand = brand.BrandName })).ToArray();
+    var hasSelection = dishes.Any(dish => Model.Items.GetValueOrDefault(dish.Item.ItemId) > 0);
+}
+<div class="sb-quote-items mb-3">
+    <span asp-validation-for="Items" class="field-error d-block"></span>
+    @if (Model.EditOrderId is not null) { <p class="text-muted small">@T["Orders.EditHint"]</p> }
+    @if (Model.UnavailableLines.Count > 0)
+    {
+        <div class="alert alert-warning py-2" role="status" data-unavailable-edit-lines>
+            <p class="mb-1">@T["Orders.EditUnavailableLines"]</p>
+            <ul class="mb-0">
+                @foreach (var line in Model.UnavailableLines)
+                {
+                    <li>@line.Quantity × @MenuVisuals.Name(line.ItemName, line.ItemNameEn, T.Language)</li>
+                }
+            </ul>
+        </div>
+    }
+    @if (dishes.Length == 0) { <p class="text-muted mb-0">@T["Menu.Empty"]</p> }
+    @foreach (var dish in dishes.Where(dish => Model.Items.GetValueOrDefault(dish.Item.ItemId) > 0))
+    {
+        var item = dish.Item;
+        var amount = Model.Items.GetValueOrDefault(item.ItemId)!.Value;
+        <div class="sb-quote-selected">
+            @if (item.PhotoPath is { } photo) { <img src="@Url.Content("~/" + photo)" alt="" width="46" height="46" /> }
+            <span><strong>@amount × @MenuVisuals.Name(item.Name, item.NameEn, T.Language)</strong><small class="d-block text-muted">@dish.Brand</small></span>
+        </div>
+    }
+    <details open="@(!hasSelection)" class="mt-2">
+        <summary>@T[hasSelection ? "Checkout.EditQuantities" : "Checkout.ChooseDishes"]</summary>
+        @foreach (var dish in dishes)
+        {
+            var item = dish.Item;
+            <div class="d-flex align-items-center justify-content-between gap-2 border-bottom py-2">
+                <label class="mb-0" for="quantity-@item.ItemId">@MenuVisuals.Name(item.Name, item.NameEn, T.Language)
+                    @if (Model.EditOrderId is null) { <small class="d-block text-muted">@T.Money(item.Price)</small> }
+                </label>
+                <input class="form-control form-control-sm sb-quote-quantity" type="number" min="0" max="20" step="1"
+                       id="quantity-@item.ItemId" name="Items[@item.ItemId]" value="@Model.Items.GetValueOrDefault(item.ItemId)" placeholder="0" />
+            </div>
+            @Html.ValidationMessage($"Items[{item.ItemId}]", null, new { @class = "field-error d-block" })
+        }
+    </details>
+</div>

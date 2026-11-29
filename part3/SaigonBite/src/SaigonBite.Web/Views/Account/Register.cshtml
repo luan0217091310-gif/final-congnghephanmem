@@ -1,0 +1,26 @@
+@using SaigonBite.Core.Domain
+@model AccountForm
+@{
+    ViewData["Title"] = T["Accounts.Register"];
+}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <h1 class="sb-title mb-3">@ViewData["Title"]</h1>
+        <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="@T["Accounts.Type"]">
+            @foreach (var role in new[] { UserRole.LocalCustomer, UserRole.ForeignTourist })
+            {
+                <a asp-action="Register" asp-route-role="@role" aria-current="@(role == Model.Role ? "page" : null)"
+                   class="btn btn-sm @(role == Model.Role ? "btn-primary" : "btn-outline-secondary")">@T["Role." + role]</a>
+            }
+        </nav>
+        <form asp-action="Register" method="post" class="sb-panel">
+            <div class="sb-panel__body">
+                <input type="hidden" asp-for="Role" />
+                <div asp-validation-summary="ModelOnly" class="field-error"></div>
+                <partial name="_Fields" model="Model" />
+                <button type="submit" class="btn btn-primary">@T["Accounts.SendCode"]</button>
+                <a asp-action="Login" class="btn btn-link">@T["Login.Title"]</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,47 @@
+@model IReadOnlyList<CategoryRow>
+@{
+    ViewData["Title"] = T["Categories.Title"];
+}
+
+<div class="sb-pagehead">
+    <div>
+        <h1 class="sb-title">@T["Catalog.Title"]</h1>
+        <p class="sb-lead">@T["Categories.Lead"]</p>
+    </div>
+    <a class="btn btn-primary d-inline-flex align-items-center gap-2" asp-action="Create"><partial name="_Icon" model='"plus"' />@T["Categories.New"]</a>
+</div>
+
+<partial name="_CatalogTabs" model='"categories"' />
+
+<div class="sb-panel">
+    @if (Model.Count == 0)
+    {
+        <p class="sb-panel__body text-muted mb-0">@T["Common.NoRows"]</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Common.Name"]</th>
+                        <th scope="col" class="text-end">@T["Common.Items"]</th>
+                        <th scope="col">@T["Common.Status"]</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">@T["Common.Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr class="@(c.Active ? "" : "sb-inactive")">
+                            <td class="fw-semibold">@c.Name</td>
+                            <td class="text-end">@c.ItemCount</td>
+                            <td><span class="sb-pill @(c.Active ? "sb-pill--brand" : "")">@(c.Active ? T["Common.Active"] : T["Common.Inactive"])</span></td>
+                            <td class="text-end text-nowrap">@await Html.PartialAsync("_RowActions", (c.CategoryId, c.Active))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

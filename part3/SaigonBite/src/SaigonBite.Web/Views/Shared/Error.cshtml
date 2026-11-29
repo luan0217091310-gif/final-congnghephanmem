@@ -1,0 +1,12 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = T["Error.Generic"];
+}
+
+<h1 class="h3 text-danger">@T["Error.Generic"]</h1>
+
+@if (Model.ShowRequestId)
+{
+    <p class="text-muted small">Request ID: <code>@Model.RequestId</code></p>
+}
+<a class="btn btn-outline-primary" asp-controller="Home" asp-action="Index">@T["Nav.Home"]</a>

@@ -1,0 +1,70 @@
+@using SaigonBite.Core.Domain
+@using SaigonBite.Core.Pricing
+@using SaigonBite.Web.Controllers
+@model VoucherListViewModel
+@{
+    ViewData["Title"] = T["Vouchers.Title"];
+    string Stamp(DateTimeOffset d) => d.ToOffset(VouchersController.VietnamOffset).ToString("dd/MM/yyyy HH:mm");
+    string PillClass(VoucherStatus s) => s switch
+    {
+        VoucherStatus.Running => "sb-pill--success",
+        VoucherStatus.Scheduled => "sb-pill--info",
+        VoucherStatus.Expired => "sb-pill--warning",
+        _ => ""
+    };
+}
+
+<div class="sb-pagehead">
+    <div>
+        <h1 class="sb-title">@T["Vouchers.Title"]</h1>
+        <p class="sb-lead">@T["Vouchers.Lead"]</p>
+    </div>
+    <a class="btn btn-primary d-inline-flex align-items-center gap-2" asp-action="Create"><partial name="_Icon" model='"plus"' />@T["Vouchers.New"]</a>
+</div>
+
+<div class="sb-panel">
+    @if (Model.Vouchers.Count == 0)
+    {
+        <p class="sb-panel__body text-muted mb-0">@T["Common.NoRows"]</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Vouchers.Code"]</th>
+                        <th scope="col">@T["Vouchers.Value"]</th>
+                        <th scope="col" class="text-end">@T["Vouchers.MinShort"]</th>
+                        <th scope="col">@T["Vouchers.Window"]</th>
+                        <th scope="col">@T["Common.Status"]</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">@T["Common.Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model.Vouchers)
+                    {
+                        <tr class="@(v.Active ? "" : "sb-inactive")">
+                            <td class="fw-semibold">@v.Code</td>
+                            <td>
+                                @if (v.Type == VoucherType.Percent)
+                                {
+                                    <span>@v.Value.ToString("0.##")%</span>
+                                    <span class="text-muted small d-block">@T["Vouchers.CapShort"]: @T.Money(v.MaxDiscount ?? 0)</span>
+                                }
+                                else
+                                {
+                                    <span class="sb-price">@T.Money(v.Value)</span>
+                                }
+                            </td>
+                            <td class="text-end sb-price">@T.Money(v.MinSubtotal)</td>
+                            <td class="small">@Stamp(v.ValidFrom)<br />@Stamp(v.ValidTo)</td>
+                            <td><span class="sb-pill sb-pill--dot @PillClass(v.Status)">@T["Vouchers.Status." + v.Status]</span></td>
+                            <td class="text-end text-nowrap">@await Html.PartialAsync("_RowActions", (v.VoucherId, v.Active))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

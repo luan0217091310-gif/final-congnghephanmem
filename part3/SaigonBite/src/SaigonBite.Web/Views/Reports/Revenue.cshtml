@@ -1,0 +1,193 @@
+@using System.Globalization
+@model RevenueViewModel
+@{
+    ViewData["Title"] = T["Reports.Revenue.Title"];
+    var report = Model.Report;
+    var culture = CultureInfo.GetCultureInfo(T.Language == "vi" ? "vi-VN" : "en-US");
+    string N(decimal d) => d.ToString("N0", culture);
+    string CategoryName(RevenueCategoryRow c) => c.Category.Length == 0 ? T["Reports.Uncategorised"] : c.Category;
+    // bar length = the row's share of the grand total, written with an invariant dot so CSS can read it in either language
+    string Width(decimal part, decimal whole) => (whole <= 0 ? 0m : Math.Round(Math.Min(1m, part / whole) * 100, 1)).ToString("0.#", CultureInfo.InvariantCulture);
+}
+
+<div class="sb-pagehead">
+    <div>
+        <h1 class="sb-title">@T["Reports.Revenue.Title"]</h1>
+        <p class="sb-lead">@T["Reports.Revenue.Lead"]</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Utilization" asp-route-from="@Model.From" asp-route-to="@Model.To">@T["Nav.UtilizationReport"]</a>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-6 col-md-3">
+        <label for="from" class="form-label small mb-1">@T["Reports.From"]</label>
+        <input id="from" name="from" type="date" value="@Model.From" class="form-control" required />
+        @Html.ValidationMessage("From", new { @class = "field-error d-block" })
+    </div>
+    <div class="col-6 col-md-3">
+        <label for="to" class="form-label small mb-1">@T["Reports.To"]</label>
+        <input id="to" name="to" type="date" value="@Model.To" class="form-control" required />
+        @Html.ValidationMessage("To", new { @class = "field-error d-block" })
+    </div>
+    <div class="col-12 col-md-3">
+        <button type="submit" class="btn btn-primary w-100">@T["Reports.Show"]</button>
+    </div>
+    @if (Model.Report is not null)
+    {
+        @* the file is built from the range that is on screen, not from whatever is typed in the boxes now *@
+        <div class="col-12 col-md-3">
+            <a class="btn btn-outline-secondary w-100" asp-action="RevenueCsv" asp-route-from="@Model.From" asp-route-to="@Model.To">@T["Reports.ExportCsv"]</a>
+        </div>
+    }
+</form>
+
+@if (report is null)
+{
+    return;
+}
+
+@{
+    var difference = Math.Max(Math.Abs(report.CategoryTotal - report.Total), Math.Abs(report.PaymentTotal - report.Total));
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="sb-kpi">
+            <div class="sb-kpi__label">@T["Reports.TotalRevenue"]</div>
+            <div class="sb-kpi__value">@T.Money(report.Total)</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sb-kpi">
+            <div class="sb-kpi__label">@T["Reports.KpiOrders"]</div>
+            <div class="sb-kpi__value">@report.Orders</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sb-kpi">
+            <div class="sb-kpi__label">@T["Reports.KpiExcluded"]</div>
+            <div class="sb-kpi__value">@report.ExcludedOrders</div>
+            @if (report.ExcludedOrders > 0)
+            {
+                <div class="sb-kpi__sub">@T.Money(report.ExcludedTotal)</div>
+            }
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sb-kpi">
+            <div class="sb-kpi__label">@T["Reports.KpiDifference"]</div>
+            <div class="sb-kpi__value @(difference == 0 ? "sb-kpi__value--ok" : "sb-kpi__value--bad")">@T.Money(difference)</div>
+        </div>
+    </div>
+</div>
+
+@if (report.Orders == 0)
+{
+    <p class="text-muted">@T["Reports.Empty"]</p>
+}
+else
+{
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-6">
+            <section class="sb-panel h-100" aria-labelledby="h-cat">
+                <div class="sb-panel__head"><h2 id="h-cat">@T["Reports.ByCategory"]</h2><small>@T["Reports.ByCategoryNote"]</small></div>
+                <ul class="sb-bars">
+                    @foreach (var c in report.ByCategory)
+                    {
+                        <li>
+                            <div class="sb-bar__row"><span class="sb-bar__label">@CategoryName(c)</span><span class="sb-bar__value">@T.Money(c.Revenue) <span class="text-muted small">· @T.Percent(report.Total == 0 ? 0 : c.Revenue / report.Total)</span></span></div>
+                            <div class="sb-bar__track" aria-hidden="true"><div class="sb-bar__fill" style="width:@Width(c.Revenue, report.Total)%"></div></div>
+                        </li>
+                    }
+                </ul>
+            </section>
+        </div>
+        <div class="col-12 col-lg-6">
+            <section class="sb-panel h-100" aria-labelledby="h-pay">
+                <div class="sb-panel__head"><h2 id="h-pay">@T["Reports.ByPayment"]</h2></div>
+                <ul class="sb-bars">
+                    @foreach (var p in report.ByPayment)
+                    {
+                        <li>
+                            <div class="sb-bar__row"><span class="sb-bar__label">@T["Pay." + p.Method]</span><span class="sb-bar__value">@T.Money(p.Revenue) <span class="text-muted small">· @p.Orders @(p.Orders == 1 ? T["Reports.OrderSingular"] : T["Reports.OrderPlural"])</span></span></div>
+                            <div class="sb-bar__track" aria-hidden="true"><div class="sb-bar__fill" style="width:@Width(p.Revenue, report.Total)%"></div></div>
+                        </li>
+                    }
+                </ul>
+            </section>
+        </div>
+    </div>
+
+    @* NFR8: the two views, written out as one equation so the reader can check it by eye *@
+    @if (report.Reconciles)
+    {
+        <div class="sb-banner sb-banner--success mb-4" role="status">
+            <partial name="_Icon" model='"shield"' />
+            <span>
+                <strong>@T["Reports.ReconciledLead"]</strong> &mdash;
+                @string.Join(" + ", report.ByCategory.Select(c => $"{N(c.Revenue)} ({CategoryName(c)})"))
+                = @string.Join(" + ", report.ByPayment.Select(p => $"{N(p.Revenue)} ({T["Pay." + p.Method]})"))
+                = @T.Money(report.Total). @T["Reports.Difference"] @T.Money(difference) (NFR8).
+            </span>
+        </div>
+    }
+    else
+    {
+        <div class="sb-banner sb-banner--error mb-4" role="alert">
+            <partial name="_Icon" model='"info"' />
+            <span>@T["Reports.NotReconciled"]</span>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-12 col-lg-6">
+            <section class="sb-panel h-100" aria-labelledby="h-status">
+                <div class="sb-panel__head"><h2 id="h-status">@T["Reports.ByStatus"]</h2></div>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr>
+                            <th scope="col">@T["Common.Status"]</th>
+                            <th scope="col" class="text-end">@T["Reports.Orders"]</th>
+                            <th scope="col" class="text-end">@T["Reports.Revenue"]</th>
+                        </tr></thead>
+                        <tbody>
+                            @foreach (var s in report.ByStatus)
+                            {
+                                <tr>
+                                    <td>@T["Status." + s.Status]</td>
+                                    <td class="text-end">@s.Orders</td>
+                                    <td class="text-end sb-price">@T.Money(s.Revenue)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <section class="sb-panel h-100" aria-labelledby="h-made">
+                <div class="sb-panel__head"><h2 id="h-made">@T["Reports.Breakdown"]</h2></div>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <tbody>
+                            <tr><td>@T["Reports.Food"]</td><td class="text-end sb-price">@T.Money(report.Breakdown.FoodAfterDiscounts)</td></tr>
+                            <tr><td>@T["Reports.Delivery"]</td><td class="text-end sb-price">@T.Money(report.Breakdown.DeliveryFees)</td></tr>
+                            <tr><td>@T["Reports.Rush"]</td><td class="text-end sb-price">@T.Money(report.Breakdown.RushSurcharges)</td></tr>
+                            <tr><td>@T["Reports.Rain"]</td><td class="text-end sb-price">@T.Money(report.Breakdown.RainSurcharges)</td></tr>
+                            <tr><td>@T["Reports.Rounding"]</td><td class="text-end sb-price">@T.Money(report.Breakdown.Rounding)</td></tr>
+                        </tbody>
+                        <tfoot><tr class="fw-semibold">
+                            <td>@T["Reports.TotalRevenue"]</td><td class="text-end sb-price">@T.Money(report.Total)</td>
+                        </tr></tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+}
+
+<details class="small text-muted mt-4">
+    <summary>@T["Reports.MethodLabel"]</summary>
+    <p class="mt-2 mb-0">@T["Reports.Assumptions"]</p>
+</details>

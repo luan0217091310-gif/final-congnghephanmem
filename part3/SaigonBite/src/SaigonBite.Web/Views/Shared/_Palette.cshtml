@@ -1,0 +1,19 @@
+@* Ctrl K command palette: jump to a screen by typing part of its name. The list is read from the navigation links already on the page
+   (js/site.js), so a screen added to the menu is found without editing anything here. Only the words come from this file. *@
+<button type="button" class="sb-icon-btn sb-palette__open" data-palette-open title="@T["Palette.Open"]" aria-label="@T["Palette.Open"]" aria-keyshortcuts="Control+K">
+    <partial name="_Icon" model='"search"' />
+</button>
+
+<div class="sb-palette" id="sbPalette" hidden>
+    <div class="sb-palette__box" role="dialog" aria-modal="true" aria-labelledby="sbPaletteTitle">
+        <div class="sb-palette__head">
+            <h2 id="sbPaletteTitle" class="visually-hidden">@T["Palette.Title"]</h2>
+            <input id="sbPaletteInput" type="text" class="form-control" autocomplete="off" spellcheck="false"
+                   placeholder="@T["Palette.Placeholder"]" aria-label="@T["Palette.Title"]" aria-controls="sbPaletteList" />
+            <button type="button" class="btn-close" data-palette-close aria-label="@T["Palette.Close"]"></button>
+        </div>
+        <ul id="sbPaletteList" class="sb-palette__list" role="listbox"></ul>
+        <p class="sb-palette__empty" id="sbPaletteEmpty" hidden>@T["Palette.NoMatch"]</p>
+        <p class="sb-palette__hint">@T["Palette.Hint"]</p>
+    </div>
+</div>

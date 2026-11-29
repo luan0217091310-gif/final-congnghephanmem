@@ -1,0 +1,7 @@
+@* The three catalog screens of UC2 share one tab bar (Figma "Menu & brands": Menu items | Brands | Categories). Model = the active tab. *@
+@model string
+<nav class="sb-tabs" aria-label="@T["Nav.MenuItems"] / @T["Nav.Brands"] / @T["Nav.Categories"]">
+    <a class="sb-tab @(Model == "items" ? "active" : "")" aria-current="@(Model == "items" ? "page" : null)" asp-controller="MenuItems" asp-action="Index">@T["Nav.MenuItems"]</a>
+    <a class="sb-tab @(Model == "brands" ? "active" : "")" aria-current="@(Model == "brands" ? "page" : null)" asp-controller="Brands" asp-action="Index">@T["Nav.Brands"]</a>
+    <a class="sb-tab @(Model == "categories" ? "active" : "")" aria-current="@(Model == "categories" ? "page" : null)" asp-controller="Categories" asp-action="Index">@T["Nav.Categories"]</a>
+</nav>

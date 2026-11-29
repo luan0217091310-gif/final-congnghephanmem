@@ -1,0 +1,91 @@
+@using SaigonBite.Core.Domain
+@model VoucherFormViewModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? T["Vouchers.New"] : T["Vouchers.Edit"];
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id)" method="post" novalidate style="max-width: 36rem;">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="RowVersion" />
+
+    <div class="mb-3">
+        <label asp-for="Code" class="form-label">@T["Vouchers.Code"]</label>
+        <input asp-for="Code" class="form-control text-uppercase" maxlength="40" autocomplete="off" aria-describedby="codeHelp" autofocus />
+        <div id="codeHelp" class="form-text">@T["Vouchers.CodeHint"]</div>
+        <span asp-validation-for="Code" class="field-error d-block"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Type" class="form-label">@T["Vouchers.Type"]</label>
+        <select asp-for="Type" class="form-select" id="voucherType">
+            <option value="@VoucherType.Fixed" selected="@(Model.Type == VoucherType.Fixed)">@T["Vouchers.TypeFixed"]</option>
+            <option value="@VoucherType.Percent" selected="@(Model.Type == VoucherType.Percent)">@T["Vouchers.TypePercent"]</option>
+        </select>
+        <span asp-validation-for="Type" class="field-error d-block"></span>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label asp-for="Value" class="form-label">@T["Vouchers.Value"]</label>
+            <input asp-for="Value" class="form-control" inputmode="decimal" autocomplete="off" aria-describedby="valueHelp" />
+            <div id="valueHelp" class="form-text">
+                <span data-for-type="Fixed">@T["Vouchers.ValueFixedHint"]</span>
+                <span data-for-type="Percent">@T["Vouchers.ValuePercentHint"]</span>
+            </div>
+            <span asp-validation-for="Value" class="field-error d-block"></span>
+        </div>
+        <div class="col-md-6" id="capGroup">
+            <label asp-for="MaxDiscount" class="form-label">@T["Vouchers.Cap"]</label>
+            <input asp-for="MaxDiscount" class="form-control" inputmode="numeric" autocomplete="off" aria-describedby="capHelp" />
+            <div id="capHelp" class="form-text">@T["Vouchers.CapHint"]</div>
+            <span asp-validation-for="MaxDiscount" class="field-error d-block"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="MinSubtotal" class="form-label">@T["Vouchers.MinSubtotal"]</label>
+        <input asp-for="MinSubtotal" class="form-control" inputmode="numeric" autocomplete="off" aria-describedby="minHelp" />
+        <div id="minHelp" class="form-text">@T["Vouchers.MinSubtotalHint"]</div>
+        <span asp-validation-for="MinSubtotal" class="field-error d-block"></span>
+    </div>
+
+    <div class="row g-3 mb-1">
+        <div class="col-md-6">
+            <label asp-for="ValidFrom" class="form-label">@T["Vouchers.ValidFrom"]</label>
+            <input asp-for="ValidFrom" type="datetime-local" class="form-control" />
+            <span asp-validation-for="ValidFrom" class="field-error d-block"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="ValidTo" class="form-label">@T["Vouchers.ValidTo"]</label>
+            <input asp-for="ValidTo" type="datetime-local" class="form-control" />
+            <span asp-validation-for="ValidTo" class="field-error d-block"></span>
+        </div>
+    </div>
+    <div class="form-text mb-4">@T["Vouchers.DatesHint"]</div>
+
+    <button type="submit" class="btn btn-primary">@T["Common.Save"]</button>
+    <a class="btn btn-link" asp-action="Index">@T["Common.Cancel"]</a>
+</form>
+
+@section Scripts {
+    <script>
+        // progressive enhancement: show the cap and the matching hint only for the chosen type (the server ignores a cap on a fixed voucher anyway)
+        (function () {
+            var type = document.getElementById('voucherType');
+            var cap = document.getElementById('capGroup');
+            if (!type || !cap) return;
+            function sync() {
+                var percent = type.value === 'Percent';
+                cap.hidden = !percent;
+                document.querySelectorAll('[data-for-type]').forEach(function (el) {
+                    el.hidden = el.getAttribute('data-for-type') !== type.value;
+                });
+            }
+            type.addEventListener('change', sync);
+            sync();
+        })();
+    </script>
+}

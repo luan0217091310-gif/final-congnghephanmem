@@ -1,0 +1,42 @@
+@using SaigonBite.Core.Domain
+@model AccountForm
+@{
+    ViewData["Title"] = T["Nav.Profile"];
+}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <h1 class="sb-title mb-3">@ViewData["Title"]</h1>
+        <section class="sb-panel" aria-label="@T["Nav.Profile"]">
+            <div class="sb-panel__body">
+                <p class="mb-3 text-muted">@T["Role." + Model.Role]</p>
+                @if (Model.Role.IsCustomer())
+                {
+                    <form asp-action="Profile" method="post">
+                        <input type="hidden" asp-for="RowVersion" />
+                        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+                        <div class="mb-3">
+                            <label asp-for="DisplayName" class="form-label">@T["Accounts.Name"]</label>
+                            <input asp-for="DisplayName" class="form-control" maxlength="120" required />
+                            <span asp-validation-for="DisplayName" class="field-error"></span>
+                        </div>
+                        @if (Model.Role == UserRole.LocalCustomer)
+                        {
+                            <p><strong>@T["Accounts.Phone"]</strong><br />@Model.Phone</p>
+                        }
+                        else
+                        {
+                            <p><strong>@T["Accounts.Passport"]</strong><br />@Model.Passport</p>
+                            <p><strong>@T["Accounts.Email"]</strong><br />@Model.Email</p>
+                            <partial name="_TouristFields" model="Model" />
+                        }
+                        <button class="btn btn-primary" type="submit">@T["Common.Save"]</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="mb-0"><strong>@T["Accounts.Name"]</strong><br />@Model.DisplayName</p>
+                }
+            </div>
+        </section>
+    </div>
+</div>

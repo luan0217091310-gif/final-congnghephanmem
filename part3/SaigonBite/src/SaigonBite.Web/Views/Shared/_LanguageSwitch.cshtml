@@ -1,0 +1,6 @@
+@* VI | EN pill, the same on every layout; the active language is the dark half and both halves keep the same size (NFR3). *@
+<form asp-controller="Home" asp-action="SetLanguage" method="post" class="sb-lang" role="group" aria-label="@T["Nav.Language"]">
+    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+    <button type="submit" name="language" value="vi" aria-pressed="@(T.Language == "vi" ? "true" : "false")">VI</button>
+    <button type="submit" name="language" value="en" aria-pressed="@(T.Language == "en" ? "true" : "false")">EN</button>
+</form>

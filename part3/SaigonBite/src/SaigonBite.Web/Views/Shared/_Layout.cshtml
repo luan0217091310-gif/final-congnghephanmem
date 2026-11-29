@@ -1,0 +1,194 @@
+@using System.Security.Claims
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string ?? "";
+    var action = ViewContext.RouteData.Values["action"] as string ?? "";
+    var isAdmin = User.IsInRole("Admin");
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var userName = User.Identity?.Name ?? "";
+    var roleKey = User.FindFirst(ClaimTypes.Role)?.Value;
+    var initials = string.Concat(userName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    string Active(bool on) => on ? "active" : "";
+    string Current(bool on) => on ? "page" : null!;
+}
+<!DOCTYPE html>
+<html lang="@T.Language">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string pageTitle ? pageTitle + " - " : "")@T["App.Name"]</title>
+    @* Theme first, before any CSS paints, so a dark-mode reader never sees a white flash. The choice lives only in this browser. *@
+    <script>
+        (function () {
+            var theme = null;
+            try { theme = localStorage.getItem('sb_theme'); } catch (e) { }
+            if (theme !== 'dark' && theme !== 'light') {
+                theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    @* Be Vietnam Pro (the Figma design font). Loaded without blocking the page: offline or on a slow network the font stack in site.css is used. *@
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" /></noscript>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="visually-hidden-focusable" href="#main">@T["Nav.SkipToContent"]</a>
+
+    @if (isAdmin)
+    {
+        @* ---------------------------------------------------------------- Admin: sidebar (Figma admin screens) *@
+        <div class="sb-shell">
+            <aside class="sb-sidebar collapse" id="sbSidebar">
+                <a class="sb-brand" asp-controller="Dashboard" asp-action="Index">
+                    <span class="sb-brand__mark"><partial name="_Icon" model='"utensils"' /></span>
+                    <span>@T["App.Name"]</span>
+                    <span class="sb-role-chip">Admin</span>
+                </a>
+
+                <nav aria-label="@T["Nav.Admin"]">
+                    <div class="sb-nav-group">
+                        <div class="sb-nav-group__label">@T["Nav.Operations"]</div>
+                        <a class="sb-nav-link @Active(controller == "Dashboard")" aria-current="@Current(controller == "Dashboard")" asp-controller="Dashboard" asp-action="Index"><partial name="_Icon" model='"chart"' />@T["Nav.Dashboard"]</a>
+                        <a class="sb-nav-link @Active(controller == "Hubs")" aria-current="@Current(controller == "Hubs")" asp-controller="Hubs" asp-action="Index"><partial name="_Icon" model='"layers"' />@T["Nav.Hubs"]</a>
+                        <a class="sb-nav-link @Active(controller == "MenuItems")" aria-current="@Current(controller == "MenuItems")" asp-controller="MenuItems" asp-action="Index"><partial name="_Icon" model='"utensils"' />@T["Nav.MenuItems"]</a>
+                        <a class="sb-nav-link @Active(controller == "Brands")" aria-current="@Current(controller == "Brands")" asp-controller="Brands" asp-action="Index"><partial name="_Icon" model='"tag"' />@T["Nav.Brands"]</a>
+                        <a class="sb-nav-link @Active(controller == "Categories")" aria-current="@Current(controller == "Categories")" asp-controller="Categories" asp-action="Index"><partial name="_Icon" model='"layers"' />@T["Nav.Categories"]</a>
+                        <a class="sb-nav-link @Active(controller == "Vouchers")" aria-current="@Current(controller == "Vouchers")" asp-controller="Vouchers" asp-action="Index"><partial name="_Icon" model='"ticket"' />@T["Nav.Vouchers"]</a>
+                        <a class="sb-nav-link @Active(controller == "Deliveries")" aria-current="@Current(controller == "Deliveries")" asp-controller="Deliveries" asp-action="Index"><partial name="_Icon" model='"truck"' />@T["Nav.Deliveries"]</a>
+                        <a class="sb-nav-link @Active(controller == "ConfirmedOrders")" aria-current="@Current(controller == "ConfirmedOrders")" asp-controller="ConfirmedOrders" asp-action="Index"><partial name="_Icon" model='"ticket"' />@T["Nav.ConfirmedOrders"]</a>
+                        <a class="sb-nav-link @Active(controller == "Users")" aria-current="@Current(controller == "Users")" asp-controller="Users" asp-action="Index"><partial name="_Icon" model='"user"' />@T["Nav.Users"]</a>
+                    </div>
+                    <div class="sb-nav-group">
+                        <div class="sb-nav-group__label">@T["Nav.Reports"]</div>
+                        <a class="sb-nav-link @Active(controller == "Reports" && action == "Revenue")" aria-current="@Current(controller == "Reports" && action == "Revenue")" asp-controller="Reports" asp-action="Revenue"><partial name="_Icon" model='"chart"' />@T["Nav.RevenueReport"]</a>
+                        <a class="sb-nav-link @Active(controller == "Reports" && action == "Utilization")" aria-current="@Current(controller == "Reports" && action == "Utilization")" asp-controller="Reports" asp-action="Utilization"><partial name="_Icon" model='"chart"' />@T["Nav.UtilizationReport"]</a>
+                    </div>
+                    <div class="sb-nav-group">
+                        <div class="sb-nav-group__label">@T["Nav.CustomerView"]</div>
+                        <a class="sb-nav-link @Active(controller == "Menu")" aria-current="@Current(controller == "Menu")" asp-controller="Menu" asp-action="Index"><partial name="_Icon" model='"search"' />@T["Nav.Menu"]</a>
+                    </div>
+                </nav>
+
+                <div class="sb-usercard mt-4">
+                    <span class="sb-avatar" aria-hidden="true">@initials</span>
+                    <div class="flex-grow-1">
+                        <a class="sb-usercard__name" asp-controller="Account" asp-action="Profile">@userName</a>
+                        <div class="sb-usercard__role">@(roleKey is null ? "" : T["Role." + roleKey])</div>
+                    </div>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="sb-icon-btn" title="@T["Nav.Logout"]" aria-label="@T["Nav.Logout"]"><partial name="_Icon" model='"logout"' /></button>
+                    </form>
+                </div>
+            </aside>
+
+            <div class="sb-content">
+                <header class="sb-topbar">
+                    <button class="sb-menu-btn d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#sbSidebar"
+                            aria-controls="sbSidebar" aria-expanded="false" aria-label="Menu"><partial name="_Icon" model='"menu"' /></button>
+                    <span class="ms-auto"></span>
+                    <partial name="_Palette" />
+                    @await Component.InvokeAsync("DeliveryBell")
+                    <partial name="_ThemeSwitch" />
+                    <partial name="_LanguageSwitch" />
+                </header>
+                <main id="main" class="sb-main">
+                    <partial name="_Flash" />
+                    @RenderBody()
+                </main>
+                <footer class="sb-footer"><span>@T["App.Tagline"]</span><span>@T["Footer.Course"]</span></footer>
+            </div>
+        </div>
+    }
+    else
+    {
+        @* ---------------------------------------------------------------- customers, shippers, signed out: top bar *@
+        <header class="sb-topnav" data-topnav>
+            <div class="sb-topnav__inner">
+                <a class="sb-brand" asp-controller="Home" asp-action="Index">
+                    <span class="sb-brand__mark"><partial name="_Icon" model='"utensils"' /></span>
+                    <span>@T["App.Name"]</span>
+                </a>
+                @if (ViewData["StoreAddress"] is string storeAddress)
+                {
+                    <a id="sbStoreLocation" asp-controller="Menu" asp-action="Index" class="sb-store-chip sb-store-location" data-topnav-panel>
+                        <partial name="_Icon" model='"pin"' /> @storeAddress
+                    </a>
+                    <div id="sbStoreSearch" class="sb-store-header-search" data-topnav-panel>
+                        <input type="search" class="form-control form-control-sm" data-store-search
+                               aria-label="@T["Store.Search"]" placeholder="@T["Store.Search"]" />
+                    </div>
+                    @if (ViewData["StoreBasket"] is true)
+                    {
+                        <a href="#store-basket" class="sb-icon-btn sb-store-basket-link" aria-label="@T["Store.Basket"]">
+                            <partial name="_Icon" model='"basket"' />
+                            <span data-basket-header-count>0</span>
+                        </a>
+                    }
+                }
+                <button type="button" class="sb-icon-btn sb-topnav-toggle" data-topnav-toggle
+                        aria-controls="sbTopNavLinks sbTopNavTools sbTopNavUser @(ViewData["StoreAddress"] is string ? "sbStoreLocation sbStoreSearch" : "")"
+                        aria-expanded="false" aria-label="@T["Nav.Menu"]">
+                    <partial name="_Icon" model='"menu"' />
+                </button>
+                <nav id="sbTopNavLinks" class="sb-topnav__links" aria-label="@T["App.Name"]" data-topnav-panel>
+                    @if (!User.IsInRole("Shipper") && !User.IsInRole("KitchenStaff"))
+                    {
+                        <a class="sb-toplink @Active(controller == "Home")" aria-current="@Current(controller == "Home")" asp-controller="Home" asp-action="Index">@T["Nav.Home"]</a>
+                        <a class="sb-toplink @Active(controller == "Menu")" aria-current="@Current(controller == "Menu")" asp-controller="Menu" asp-action="Index">@T["Nav.Menu"]</a>
+                    }
+                    @if (User.IsInRole("LocalCustomer") || User.IsInRole("ForeignTourist"))
+                    {
+                        <a class="sb-toplink @Active(controller == "Orders")" aria-current="@Current(controller == "Orders")" asp-controller="Orders" asp-action="Index">@T["Nav.Orders"]</a>
+                    }
+                    @if (User.IsInRole("Shipper"))
+                    {
+                        <a class="sb-toplink @Active(controller == "Deliveries")" aria-current="@Current(controller == "Deliveries")" asp-controller="Deliveries" asp-action="Index">@T["Nav.Deliveries"]</a>
+                    }
+                    @if (User.IsInRole("KitchenStaff"))
+                    {
+                        <a class="sb-toplink @Active(controller == "Kitchen")" aria-current="@Current(controller == "Kitchen")" asp-controller="Kitchen" asp-action="Index">@T["Nav.Kitchen"]</a>
+                    }
+                </nav>
+                <div id="sbTopNavTools" class="sb-topnav__tools" data-topnav-panel>
+                    <partial name="_Palette" />
+                    @if (isSignedIn)
+                    {
+                        @await Component.InvokeAsync("DeliveryBell")
+                    }
+                    <partial name="_ThemeSwitch" />
+                    <partial name="_LanguageSwitch" />
+                </div>
+                <div id="sbTopNavUser" class="sb-topnav__user" data-topnav-panel>
+                    @if (isSignedIn)
+                    {
+                        <a asp-controller="Account" asp-action="Profile">@userName</a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">@T["Nav.Logout"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="btn btn-sm btn-primary" asp-controller="Account" asp-action="Login">@T["Nav.Login"]</a>
+                    }
+                </div>
+            </div>
+        </header>
+
+        <main id="main" class="sb-container">
+            <partial name="_Flash" />
+            @RenderBody()
+        </main>
+
+        <footer class="sb-footer"><span>@T["App.Tagline"]</span><span>@T["Footer.Course"]</span></footer>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

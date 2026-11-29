@@ -1,0 +1,82 @@
+@* Lucide-style icons (24x24, 2px stroke) drawn inline, so there is no icon font or network request. Usage: <partial name="_Icon" model='"pencil"' /> *@
+@model string
+<svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    @switch (Model)
+    {
+        case "utensils":
+            <text><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></text>
+            break;
+        case "tag":
+            <text><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></text>
+            break;
+        case "layers":
+            <text><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" /></text>
+            break;
+        case "ticket":
+            <text><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" /></text>
+            break;
+        case "truck":
+            <text><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></text>
+            break;
+        case "chart":
+            <text><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></text>
+            break;
+        case "plus":
+            <text><path d="M5 12h14" /><path d="M12 5v14" /></text>
+            break;
+        case "pencil":
+            <text><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></text>
+            break;
+        case "archive":
+            <text><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></text>
+            break;
+        case "undo":
+            <text><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></text>
+            break;
+        case "search":
+            <text><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></text>
+            break;
+        case "check":
+            <text><path d="M20 6 9 17l-5-5" /></text>
+            break;
+        case "user":
+            <text><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></text>
+            break;
+        case "pin":
+            <text><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></text>
+            break;
+        case "phone":
+            <text><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></text>
+            break;
+        case "banknote":
+            <text><rect width="20" height="12" x="2" y="6" rx="2" /><circle cx="12" cy="12" r="2" /><path d="M6 12h.01M18 12h.01" /></text>
+            break;
+        case "basket":
+            <text><rect width="16" height="14" x="4" y="7" rx="2" /><path d="M8 10V6a4 4 0 0 1 8 0v4" /></text>
+            break;
+        case "shield":
+            <text><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></text>
+            break;
+        case "info":
+            <text><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></text>
+            break;
+        case "logout":
+            <text><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></text>
+            break;
+        case "menu":
+            <text><path d="M4 12h16" /><path d="M4 6h16" /><path d="M4 18h16" /></text>
+            break;
+        case "arrow":
+            <text><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></text>
+            break;
+        case "bell":
+            <text><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></text>
+            break;
+        case "moon":
+            <text><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></text>
+            break;
+        case "sun":
+            <text><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></text>
+            break;
+    }
+</svg>
