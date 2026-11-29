@@ -19,7 +19,7 @@
 ## Live Links & Deliverables
 
 - **Public Figma Prototype (Tier 4, Anyone with the link can view):**  
-  https://www.figma.com/design/JDNQwxhmAT5WBKaCNhDlQa/Untitled?node-id=1-868&t=4G1xongMpmsb79DU-1
+  https://www.figma.com/design/JDNQwxhmAT5WBKaCNhDlQa/SaigonBite---Team-G2---Design---Prototype?node-id=1-3&t=XDdDqZLcR7M8DFvr-1
 - **GitHub Repository:**  
   https://github.com/luan0217091310-gif/final-congnghephanmem
 

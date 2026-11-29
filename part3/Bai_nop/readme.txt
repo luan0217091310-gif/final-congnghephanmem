@@ -3,7 +3,8 @@ Introduction to Software Engineering, Semester 1, 2026–27
 
 REPOSITORY AND DEPLOYMENT
 GitHub  https://github.com/luan0217091310-gif/final-congnghephanmem
-Release tag  v1.0.2 (GitHub Releases)
+Figma  https://www.figma.com/design/JDNQwxhmAT5WBKaCNhDlQa/SaigonBite---Team-G2---Design---Prototype?node-id=1-3&t=XDdDqZLcR7M8DFvr-1
+Release tag  v1.0.3 (GitHub Releases)
 Public deployment  https://saigonbite-g2-aee1.azurewebsites.net (Azure App Service, temporary, for marking)
 Local demo  http://localhost:5100
 

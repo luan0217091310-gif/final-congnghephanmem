@@ -2,13 +2,13 @@ SAIGONBITE | PART 2 DESIGN REVIEW | TEAM G2
 Introduction to Software Engineering, Semester 1, 2026–27
 
 FIGMA PROTOTYPE
-https://www.figma.com/proto/JDNQwxhmAT5WBKaCNhDlQa/SaigonBite-Team-G2-Design-and-Prototype?node-id=120-101&page-id=1%3A3&starting-point-node-id=120%3A101&scaling=scale-down&content-scaling=fixed
+https://www.figma.com/design/JDNQwxhmAT5WBKaCNhDlQa/SaigonBite---Team-G2---Design---Prototype?node-id=1-3&t=XDdDqZLcR7M8DFvr-1
 Choose a journey from the opening screen. Open Requirements map to find the
 order, administration, registration, lifecycle and reporting examples.
 The prototype uses prepared menu searches and simulated payments.
 
 FIGMA DESIGN FILE
-https://www.figma.com/design/JDNQwxhmAT5WBKaCNhDlQa/SaigonBite-Team-G2-Design-and-Prototype?node-id=1-3
+https://www.figma.com/design/JDNQwxhmAT5WBKaCNhDlQa/SaigonBite---Team-G2---Design---Prototype?node-id=1-3&t=XDdDqZLcR7M8DFvr-1
 The file includes the design system, sketches, wireframes, mockups and prototype.
 
 GITHUB REPOSITORY
