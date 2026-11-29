@@ -15,4 +15,14 @@ public class TouristIdentityRulesTests
     {
         Assert.Equal(valid, AccountRules.IsPassport(passport));
     }
+
+    [Theory]
+    [InlineData("guest+trip@example.org", true)]
+    [InlineData("Guest <guest@example.org>", false)]
+    [InlineData("guest@localhost", false)]
+    [InlineData("", false)]
+    public void VerificationRequiresABareAddressWithADottedHost(string email, bool valid)
+    {
+        Assert.Equal(valid, AccountRules.IsEmail(email));
+    }
 }
