@@ -23,4 +23,15 @@ public class UtilizationDateFilterTests
         Assert.Null(model.Report);
         Assert.Single(controller.ModelState[field]!.Errors);
     }
+
+    [Theory]
+    [InlineData("29/11/2026", "2026-11-29")]
+    [InlineData("2026-11-01", "2026-11-31")]
+    public async Task InvalidExportReturnsToTheUtilizationScreen(string from, string to)
+    {
+        var controller = new ReportsController(null!, null!, new TextProvider(new HttpContextAccessor()));
+        var response = await controller.UtilizationCsv(from, to, default);
+        var redirect = Assert.IsType<RedirectToActionResult>(response);
+        Assert.Equal(nameof(ReportsController.Utilization), redirect.ActionName);
+    }
 }
