@@ -15,4 +15,16 @@ public class KitchenAccessGuardTests
         var result = await kitchen.AdvanceAsync(1, OrderStatus.Confirmed, unassigned);
         Assert.Equal("Forbidden", result.Decision.Code);
     }
+
+    [Theory]
+    [InlineData(OrderStatus.Delivered)]
+    [InlineData(OrderStatus.Failed)]
+    public async Task AssignedKitchenCannotFinishADelivery(OrderStatus target)
+    {
+        var kitchen = new KitchenService(null!, null!);
+        var assigned = new Actor(12, UserRole.KitchenStaff, HubId: 1);
+        var result = await kitchen.AdvanceAsync(1, target, assigned);
+        Assert.False(result.Success);
+        Assert.Equal("Forbidden", result.Decision.Code);
+    }
 }
