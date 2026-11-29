@@ -3,8 +3,8 @@ Introduction to Software Engineering, Semester 1, 2026–27
 
 REPOSITORY AND DEPLOYMENT
 GitHub  https://github.com/luan0217091310-gif/final-congnghephanmem
-Release tag  Pending on the team repository
-Public deployment  Pending
+Release tag  v1.0 (GitHub Releases)
+Public deployment  Not included
 Local demo  http://localhost:5100
 
 LOCAL SETUP
@@ -35,10 +35,10 @@ Registration uses simulated SMS or email codes shown during verification.
 EVIDENCE
 TeamG2_Final_Report.pdf is the consolidated, bookmarked report in the order of the
 course report template: cover and abstract, intellectual property, contents,
-Feedback Log, Part 1, Part 2, Part 3, Lessons Learnt, conclusions, references and
-Appendices A (contribution statement), B (Generative AI usage log), C (full-size
-diagrams). Parts 1 and 2 are the submitted versions without their covers; the
-corrections found since are listed in the Feedback Log.
+corrections to the submitted Parts 1 and 2, Part 1, Part 2, Part 3, conclusions,
+references and Appendices A (contribution statement), B (Generative AI usage log)
+and C (full-size diagrams). Parts 1 and 2 are the submitted versions without their
+covers.
 TeamG2_Part3_Report.pdf is the Part 3 section on its own (3.1 to 3.6). Source and
 execution logs are inside the backup ZIP. TeamG2_Part3_Contribution_Unsigned.pdf is
 the contribution statement for member signatures. Appendix.pdf is the Generative AI
@@ -47,7 +47,7 @@ TeamG2_Part3_Demo.mp4 (about 2.5 minutes, English voice-over) shows the public
 landing page, one order by a Local Customer and one by a Foreign Tourist, kitchen
 and shipper status changes, customer tracking, the dashboard and both reports.
 
-PUBLICATION CHECK
-The team still needs to publish its GitHub tag and app URL and supply
-commit history, signatures, Lessons Learnt, presentation feedback,
-the official change request and written Tier 4 approval.
+NOT INCLUDED
+No public deployment URL, no instructor-issued Change Request and no written Tier 4
+approval exist; the report says so where it matters. The contribution statement
+still needs the members' signatures.
