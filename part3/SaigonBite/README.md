@@ -73,6 +73,21 @@ The link between R1 and R2 preserves the selected dates. Existing orders with no
 Both reports export the selected period to UTF-8 CSV. R2 retains the current load even for a historical period with no orders.
 The edit screen lists originally ordered dishes that are no longer available. Saving an edit applies BR12 to the updated list and prices the remaining dishes with the placement snapshot.
 
+## Azure deployment
+
+A demo copy runs at https://saigonbite-g2-aee1.azurewebsites.net (Azure App Service on Linux with an Azure SQL Database). The site needs three application settings
+and no code change:
+
+| Setting | Value |
+|---|---|
+| `SAIGONBITE_CONNECTION` | the Azure SQL connection string |
+| `Database__AutoMigrate` | `true` (creates the schema at first start) |
+| `Database__SeedDemoData` | `true` (loads the demo data, skipped when data exists) |
+
+Publish with `dotnet publish src/SaigonBite.Web -c Release -o publish`, zip the contents of `publish` and deploy the zip.
+Azure no longer offers the .NET 8 runtime for new Linux apps, so the app runs on the .NET 10 runtime with
+`DOTNET_ROLL_FORWARD=Major`. The demo accounts above work on the site, so share its address only for marking.
+
 ## Tests
 
 ```powershell

@@ -3,8 +3,8 @@ Introduction to Software Engineering, Semester 1, 2026–27
 
 REPOSITORY AND DEPLOYMENT
 GitHub  https://github.com/luan0217091310-gif/final-congnghephanmem
-Release tag  v1.0 (GitHub Releases)
-Public deployment  Not included
+Release tag  v1.0.1 (GitHub Releases)
+Public deployment  https://saigonbite-g2-aee1.azurewebsites.net (Azure App Service, temporary, for marking)
 Local demo  http://localhost:5100
 
 LOCAL SETUP
@@ -48,6 +48,7 @@ landing page, one order by a Local Customer and one by a Foreign Tourist, kitche
 and shipper status changes, customer tracking, the dashboard and both reports.
 
 NOT INCLUDED
-No public deployment URL, no instructor-issued Change Request and no written Tier 4
-approval exist; the report says so where it matters. The contribution statement
-still needs the members' signatures.
+No instructor-issued Change Request and no written Tier 4 approval exist; the report
+says so where it matters. The contribution statement still needs the members'
+signatures. The Azure site was checked by hand (pages and sign-in); the automated
+test suites ran on the local build.
