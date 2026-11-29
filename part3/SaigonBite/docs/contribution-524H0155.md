@@ -2,7 +2,6 @@
 
 ## Lessons Learnt
 
-*Bản nháp do Codex hỗ trợ soạn từ kết quả chạy thử. Thành viên cần tự rà soát và diễn đạt trải nghiệm cá nhân trước khi nhóm đưa vào báo cáo cuối.*
 
 Qua phần UC3, UC5 và UC8, em hiểu rõ hơn vì sao hai con số trên cùng một màn hình có thể phản ánh hai thời điểm khác nhau. Khi lọc R2 cho ngày 01/01/2000, District 1 có 0 đơn được xác nhận trong ngày đó nhưng vẫn hiển thị tải 10%. Số đơn xác nhận lấy từ lịch sử trong khoảng ngày đã chọn. Tải lấy số đơn đang ở trạng thái Confirmed hoặc Preparing chia cho sức chứa hiện tại của hub. Ví dụ này giúp em giải thích được từng con số khi trình bày báo cáo.
 
