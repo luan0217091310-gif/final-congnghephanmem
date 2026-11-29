@@ -1,45 +1,39 @@
-SAIGONBITE - PART 2 SUBMISSION (TEAM G2 / LHH)
-Introduction to Software Engineering - Sem01_2627
-Part 2: Software Design, Architecture & UI/UX - Technology Tier 4
+SAIGONBITE | PART 2 DESIGN REVIEW | TEAM G2
+Introduction to Software Engineering, Semester 1, 2026–27
 
-1. FIGMA PROTOTYPE (public, anyone with the link can view)
-   https://www.figma.com/design/JDNQwxhmAT5WBKaCNhDlQa/Untitled?node-id=1-868&t=4G1xongMpmsb79DU-1
-   (Open page "2 · Prototype" and press the Present button to click through the flows.)
+FIGMA PROTOTYPE
+https://www.figma.com/proto/JDNQwxhmAT5WBKaCNhDlQa/SaigonBite-Team-G2-Design-and-Prototype?node-id=120-101&page-id=1%3A3&starting-point-node-id=120%3A101&scaling=scale-down&content-scaling=fixed
+Choose a journey from the opening screen. Open Requirements map to find the
+order, administration, registration, lifecycle and reporting examples.
+The prototype uses prepared menu searches and simulated payments.
 
-   Pages in the Figma file:
-     0 · Design System                  - colour/text/effect styles; Button, Badge and Input
-                                          components with states
-     1 · Sketch · Wireframe · Mockup    - the first three design stages, one labelled row each
-                                          (Mockup on the 12-column Bootstrap grid)
-     2 · Prototype                      - 27 desktop screens (1440), 15 mobile screens (375) and 8 dark-mode
-                          screens, 322 click interactions, 9 flow starting points:
-                          customer order (map + VNPay sandbox), tourist checkout (PayPal sandbox),
-                          admin dashboard (hub map), UC2 menu, UC3 capacity, R1/R2 reports,
-                          kitchen display, mobile, dark mode.
-   Interactive offline prototype: Prototype/Demo_v3.html (any browser; maps need Internet).
-   It runs the pricing rules BR1-BR14 and the order state machine BR15 live, with an address
-   map (OpenStreetMap), dark mode, EN/VI toggle and a demo panel (time, rain, hub load).
+FIGMA DESIGN FILE
+https://www.figma.com/design/JDNQwxhmAT5WBKaCNhDlQa/SaigonBite-Team-G2-Design-and-Prototype?node-id=1-3
+The file includes the design system, sketches, wireframes, mockups and prototype.
 
-2. GITHUB REPOSITORY
-   https://github.com/luan0217091310-gif/final-congnghephanmem
+GITHUB REPOSITORY
+https://github.com/luan0217091310-gif/final-congnghephanmem
+The repository includes SaigonBite_Part2/Prototype/Demo_v3.html, an interactive
+HTML demo of pricing, checkout, order tracking and administration. Maps and
+address search require an internet connection. Checkout uses simulated payments.
 
-3. USE CASE OWNERSHIP
-   Phùng Hữu Luân       524H0167   UC1 Place and Manage Orders (CRUD)
-                                   + shared Pricing Engine (BR1-BR12), Payment Strategy (BR13-BR14),
-                                     Order State Service (BR15-BR17)
-   Ngô Đặng Trọng Hiếu  524H0050   UC2 Manage Menu and Brands (CRUD, soft delete)
-                                   + UC4 Vouchers, UC6 Deliveries, R1 Revenue, Admin dashboard, shared UI
-   Nguyễn Trọng Hiếu    524H0155   UC3 Manage Hubs and Capacity (CRUD, load calculation)
-                                   + UC5 Accounts, R2 Hub Utilization, EF Code First schema, automated tests
+USE CASE OWNERS
+Phùng Hữu Luân (524H0167)
+  UC1 Place and Manage Orders. Shared pricing, payment strategy and order state.
+Ngô Đặng Trọng Hiếu (524H0050)
+  UC2 Manage Menu and Brands, UC4 Manage Vouchers, UC6 Manage Deliveries,
+  and UC7 Revenue Report (R1) and Admin Dashboard.
+Nguyễn Trọng Hiếu (524H0155)
+  UC3 Manage Hubs and Capacity, UC5 Manage User Accounts, and UC8 Hub
+  Utilization (R2). Entity Framework schema and automated test design.
 
-4. TECHNOLOGY TIER
-   Tier 4: ASP.NET MVC Code First + Entity Framework Migrations + SQL Server + Bootstrap 5,
-   plus (a) live VNPay Sandbox and PayPal Developer Sandbox APIs, (b) interactive Admin dashboard,
-   (c) automated tests (xUnit + Playwright).
-   Note: the Part 1 report proposed Tier 2. The team requests written confirmation of the change
-   to Tier 4 together with this submission (Specification section 3).
+PROPOSED TECHNOLOGY TIER
+Part 1 proposed Tier 2. Part 2 targets Tier 4, pending written instructor
+approval. The proposed stack is ASP.NET MVC, Entity Framework Code First
+migrations, SQL Server and Bootstrap 5. Part 3 plans VNPay and PayPal sandbox
+integration, an interactive Admin dashboard, xUnit tests and Playwright tests.
 
-5. FILES
-   TeamG2_Part2_Design.pdf         23 pages, bookmarked design document (English)
-   TeamG2_Part2_Presentation.pptx  15 slides, about 9.5 minutes, speaker notes per presenter (English)
-   readme.txt                      this file
+SUBMISSION FILES
+TeamG2_Part2_Design.pdf          Design report with 23 bookmarks
+TeamG2_Part2_Presentation.pptx   15 slides with speaker notes (9:55 planned)
+readme.txt                      Prototype link, repository and use case owners

@@ -237,8 +237,10 @@ button{font:inherit;cursor:pointer}
 .tl .cur .bul::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--p600)}
 .tl h5{margin:0;font:600 15px/22px var(--font);color:var(--n900)}.tl .ev:not(.done):not(.cur) h5{color:var(--n500);font-weight:500}
 /* modal */
-.scrim{position:fixed;inset:0;background:rgba(28,25,23,.45);display:grid;place-items:center;z-index:50;padding:16px}
-.modal{width:560px;max-width:100%;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh-lg)}
+.scrim{position:fixed;inset:0;background:rgba(28,25,23,.45);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;z-index:50;padding:16px}
+.modal{width:560px;max-width:100%;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh-lg)}
+.modal .hd,.modal .ft{flex-shrink:0}
+.modal .bd{min-height:0;overflow-y:auto}
 .modal .hd{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 24px;border-bottom:1px solid var(--n200)}
 .modal .hd h3{margin:0;font:600 20px/28px var(--font);color:var(--n900)}
 .modal .bd{padding:20px 24px}.modal .ft{padding:16px 24px;border-top:1px solid var(--n200);display:flex;gap:12px;justify-content:flex-end;background:var(--n50);border-radius:0 0 var(--r-lg) var(--r-lg)}
@@ -271,6 +273,11 @@ button{font:inherit;cursor:pointer}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:var(--sh-sm)}
 .switch.on{background:var(--p600)}.switch.on::after{left:22px}
 table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.credits-table{overflow-x:auto;max-width:100%}
+@media(max-width:575px){
+  .catalog-table .thumb,.catalog-table [aria-label="archive"]{display:none}
+  .catalog-table td,.catalog-table th{padding-inline:8px}
+}
 .tbl th{text-align:left;font:600 12px/16px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--n500);padding:12px 16px;background:var(--n50);border-bottom:1px solid var(--n200);white-space:nowrap}
 .tbl td{padding:14px 16px;border-bottom:1px solid var(--n100);color:var(--n700);vertical-align:middle}
 .tbl tr:last-child td{border-bottom:0}
@@ -484,7 +491,7 @@ const Q_ = new URLSearchParams(location.search);
 const SHOT = !!Q_.get('shot');
 let LANG = Q_.get('lang') || (SHOT ? 'en' : store.get('lang', 'vi'));
 const L = (vi, en) => (LANG === 'vi' ? vi : en);
-const fmt = n => (LANG === 'vi' ? Math.round(n).toLocaleString('vi-VN') : Math.round(n).toLocaleString('en-US'));
+const fmt = n => n.toLocaleString(LANG === 'vi' ? 'vi-VN' : 'en-US', { maximumFractionDigits: 3 });
 const money = n => fmt(n) + ' ₫';
 const km = d => (LANG === 'vi' ? d.toFixed(1).replace('.', ',') : d.toFixed(1)) + ' km';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -557,8 +564,11 @@ const MENU = [
   { k: 'caphe', brand: 'Trà & Cà Phê Sài Gòn', cat: 'drink', vi: 'Cà phê sữa đá', en: 'Iced milk coffee', dvi: 'Phin Robusta Buôn Ma Thuột, sữa đặc', den: 'Robusta drip, condensed milk', p: 29000 },
   { k: 'che', brand: 'Trà & Cà Phê Sài Gòn', cat: 'drink', vi: 'Chè bà ba', en: 'Bà ba sweet soup', dvi: 'Khoai, đậu xanh, nước cốt dừa', den: 'Sweet potato, mung bean, coconut milk', p: 30000, off: 1 },
 ];
-const VOUCHERS = { SAIGON50: { type: 'pct', rate: 0.15, cap: 50000, min: 300000 }, GIAM20K: { type: 'fixed', value: 20000, min: 100000 } };
+const VOUCHERS = { SAIGON50: { type: 'pct', percent: 15, cap: 50000, min: 300000 }, GIAM20K: { type: 'fixed', value: 20000, min: 100000 } };
 const item = k => MENU.find(m => m.k === k);
+const serves = (hub, dish) => hub !== 'tdien' || !['Phở Gánh 1975', 'Bún Bò Mạ Huế'].includes(dish.brand);
+const paymentMethods = tourist => tourist ? ['paypal', 'apple', 'cod'] : ['vnpay', 'momo', 'cod'];
+const paymentName = method => ({ paypal: 'PayPal', apple: 'Apple Pay', cod: 'COD', vnpay: 'VNPay', momo: 'MoMo' })[method];
 const CATS = { all: ['Tất cả', 'All'], rice: ['Cơm', 'Rice'], noodle: ['Bún & phở', 'Noodles'], snack: ['Ăn vặt', 'Snacks'], drink: ['Đồ uống', 'Drinks'] };
 
 /* ---------------- state ---------------- */
@@ -576,31 +586,43 @@ function haversine(a, b) { const R = 6371, r = x => x * Math.PI / 180; const dLa
 const isRush = t => { const [h, m] = t.split(':').map(Number), x = h * 60 + m; return (x >= 660 && x < 780) || (x >= 1050 && x < 1170); };
 function quote(cart = ST.cart, opts = {}) {
   const hub = opts.hub || ST.hub, addr = opts.addr || ST.addr, clock = opts.clock || ST.clock, rain = opts.rain ?? ST.rain, load = opts.load ?? loadOf(hub);
-  const lines = Object.entries(cart).filter(([, q]) => q > 0).map(([k, q]) => ({ k, q, p: opts.prices ? opts.prices[k] : price(k) }));
+  const entries = Object.entries(cart).filter(([, q]) => q !== 0);
+  const lines = entries.filter(([k, q]) => item(k) && Number.isInteger(q) && q > 0)
+    .map(([k, q]) => ({ k, q, p: opts.prices?.[k] ?? price(k) }));
   const S = lines.reduce((s, l) => s + l.p * l.q, 0);
   const errors = [];
   const d = Math.round(haversine(HUBS[hub], addr) * 100) / 100;
-  if (load >= 0.9) errors.push(['load', L(`Bếp ${hubName(hub)} đang ${Math.round(load * 100)}% công suất — tạm ngừng nhận đơn (BR8).`, `${hubName(hub)} kitchen is at ${Math.round(load * 100)}% — new orders are paused (BR8).`)]);
-  if (d > 8) errors.push(['dist', L(`Địa chỉ cách bếp ${km(d)}, vượt bán kính giao 8 km (BR1).`, `Address is ${km(d)} away, beyond the 8 km delivery radius (BR1).`)]);
-  if (S > 0 && S < 50000) errors.push(['min', L('Đơn tối thiểu 50.000 ₫ trước giảm giá (BR2).', 'Minimum order is 50,000 ₫ before discounts (BR2).')]);
-  if (lines.length > 30) errors.push(['lines', L('Tối đa 30 dòng món.', 'At most 30 lines.')]);
-  const Q = load < 0.3 ? Math.round(S * 0.1) : 0;
-  let V = 0, vErr = '';
+  if (!opts.existingOrder && load >= 0.9) errors.push(['load', L(`Bếp ${hubName(hub)} đang ${Math.round(load * 100)}% công suất — tạm ngừng nhận đơn (BR8).`, `${hubName(hub)} kitchen is at ${Math.round(load * 100)}% — new orders are paused (BR8).`)]);
+  if (d > 8) errors.push(['dist', L(`Địa chỉ cách bếp ${km(d)}, vượt bán kính giao 8 km (BR2).`, `Address is ${km(d)} away, beyond the 8 km delivery radius (BR2).`)]);
+  if (S < 50000) errors.push(['min', L('Đơn tối thiểu 50.000 ₫ trước giảm giá (BR1).', 'Minimum order is 50,000 ₫ before discounts (BR1).')]);
+  if (entries.length < 1 || entries.length > 30 || entries.some(([k, q]) =>
+    !item(k) || !Number.isInteger(q) || q < 1 || q > 20 ||
+    (!opts.historical && (item(k).off || !serves(hub, item(k)))))) {
+    errors.push(['lines', L('Cần 1–30 dòng món có bán tại bếp, mỗi dòng 1–20 phần (BR12).',
+      'Choose 1–30 available lines from this hub, 1–20 portions each (BR12).')]);
+  }
+  // Keep thousandths of a dong until the single final rounding (BR11).
+  const quiet = load < 0.3 ? S * 100 : 0;
+  const foodBeforeVoucher = S * 1000 - quiet;
+  let discount = 0, vErr = '';
   const code = (opts.voucher ?? (ST.voucher || '')).trim().toUpperCase();
   if (code) {
-    const v = VOUCHERS[code];
+    const v = opts.voucherTerms ?? (Object.hasOwn(VOUCHERS, code) ? VOUCHERS[code] : null);
     if (!v) vErr = L(`Mã ${code} không tồn tại hoặc đã hết hạn.`, `Code ${code} does not exist or has expired.`);
     else if (S < v.min) vErr = L(`Mã ${code} cần tạm tính tối thiểu ${money(v.min)}. Đơn hiện tại ${money(S)}.`, `${code} needs a ${money(v.min)} minimum subtotal. Current: ${money(S)}.`);
-    else V = v.type === 'pct' ? Math.min(Math.round(v.rate * (S - Q)), v.cap) : Math.min(v.value, S - Q);
+    else discount = v.type === 'pct' ? Math.min(foodBeforeVoucher * v.percent / 100, v.cap * 1000)
+      : Math.min(v.value * 1000, foodBeforeVoucher);
   }
-  const F = S - Q - V;
+  const Q = quiet / 1000, V = discount / 1000;
+  const food = foodBeforeVoucher - discount;
+  const F = food / 1000;
   const waived = S >= 300000;
   let D = d <= 2 ? 15000 : d <= 5 ? 15000 + 5000 * Math.ceil(d - 2) : 30000 + 7000 * Math.ceil(d - 5);
   if (waived) D = 0;
-  const R = !waived && isRush(clock) ? Math.round(D * 0.2) : 0;
+  const R = !waived && isRush(clock) ? D / 5 : 0;
   const rainFee = rain ? 10000 : 0;
-  const raw = F + D + R + rainFee;
-  const total = S ? Math.floor(raw / 1000 + 0.5) * 1000 : 0;
+  const raw = S ? (food + (D + R + rainFee) * 1000) / 1000 : 0;
+  const total = Math.floor((food + (S ? D + R + rainFee : 0) * 1000 + 500000) / 1000000) * 1000;
   return { clock, lines, S, Q, V, F, D, R, rain: rainFee, raw, total, d, load, waived, code, vErr, errors, codOk: total <= 1000000, count: lines.reduce((s, l) => s + l.q, 0) };
 }
 
@@ -614,12 +636,30 @@ function sampleOrder(extra = {}) {
   const q = quote({ comtam: 1, comga: 1, trada: 2 }, { clock: '15:00', rain: false, load: 0.2, addr: PLACES[0], hub: 'bt', voucher: '', prices: { comtam: 80000, comga: 70000, trada: 25000 } });
   return Object.assign({ id: 'SB-042', status: 'Placed', method: 'vnpay', cart: { comtam: 1, comga: 1, trada: 2 }, snap: { clock: '15:00', rain: false, load: 0.2, prices: { comtam: 80000, comga: 70000, trada: 25000 }, addr: PLACES[0], hub: 'bt' }, total: q.total, paid: q.total, history: [['Placed', '15:02']], progress: 0 }, extra);
 }
-function transition(to) {
+function orderQuote(order, cart, historical = false) {
+  return quote(cart, { ...order.snap, voucher: order.snap.voucher ?? '', existingOrder: true, historical });
+}
+function editError(order, q) {
+  return q.errors[0]?.[1] || (q.vErr && esc(q.vErr)) ||
+    (order.method === 'cod' && !q.codOk ? L('Tổng mới vượt giới hạn COD (BR14).', 'The new total exceeds the COD limit (BR14).') : '');
+}
+function transition(to, { cashCollected = false } = {}) {
   const o = ST.order; if (!o) return;
   if (!ALLOWED[o.status].includes(to)) { toast(L(`Không thể chuyển ${o.status} → ${to} (BR15).`, `Transition ${o.status} → ${to} is not allowed (BR15).`), 'err'); return false; }
-  o.status = to; const now = new Date(); o.history.push([to, `${String(15 + Math.floor(o.history.length * 6 / 60)).padStart(2, '0')}:${String((2 + o.history.length * 6) % 60).padStart(2, '0')}`]);
-  if (to === 'Cancelled' && o.method !== 'cod') toast(L(`Đã hoàn ${money(o.paid)} về ${o.method.toUpperCase()}.`, `Refunded ${money(o.paid)} to ${o.method.toUpperCase()}.`), 'ok');
-  else toast(L(`Đơn ${o.id}: ${sName(to)}`, `Order ${o.id}: ${to}`), 'ok');
+  if (to === 'Delivered' && o.method === 'cod' && !cashCollected) {
+    toast(L('Shipper cần xác nhận đã thu tiền (BR14).', 'The rider must confirm cash collection (BR14).'), 'err');
+    return false;
+  }
+  o.status = to;
+  const [hours, minutes] = o.snap.clock.split(':').map(Number);
+  const time = (hours * 60 + minutes + o.history.length * 6) % 1440;
+  o.history.push([to, `${String(Math.floor(time / 60)).padStart(2, '0')}:${String(time % 60).padStart(2, '0')}`]);
+  if (to === 'Delivered' && o.method === 'cod') o.paid = o.total;
+  if (['Cancelled', 'Failed'].includes(to)) {
+    o.refunded = o.method === 'cod' ? 0 : o.paid;
+    o.paid = 0;
+  }
+  toast(L(`Đơn ${o.id}: ${sName(to)}`, `Order ${o.id}: ${to}`), 'ok');
   save(); render(true); return true;
 }
 
@@ -664,7 +704,7 @@ const mapBox = (kind, cls = '') => `<div class="map ${cls}" data-map="${kind}"><
 const S = {};
 S.home = () => {
   const hub = ST.hub, load = loadOf(hub), q = quote();
-  const list = MENU.filter(m => (ST.cat === 'all' || m.cat === ST.cat) && (!ST.q || (m.vi + m.en + m.brand).toLowerCase().includes(ST.q.toLowerCase())));
+  const list = MENU.filter(m => serves(hub, m) && (ST.cat === 'all' || m.cat === ST.cat) && (!ST.q || (m.vi + m.en + m.brand).toLowerCase().includes(ST.q.toLowerCase())));
   return `${custTop()}<main class="page"><div class="container-xl">
   <div class="crumb">${L('Trang chủ', 'Home')} ${ic('right', 'ic-16')} TP.HCM ${ic('right', 'ic-16')} <b>SaigonBite ${hubName(hub)}</b></div>
   <div class="hero">${img('comtam_hero')}<div class="side"><div>${img('pho')}${img('banhmi')}</div><div>${img('goicuon')}${img('bunbo')}</div></div></div>
@@ -686,23 +726,22 @@ S.home = () => {
 
 function breakdown(q) {
   const row = (lab, v, rule, cls = '') => `<div class="sumrow ${cls}"><span>${lab}<span class="rulechip">${rule}</span></span><b class="num">${v}</b></div>`;
-  return `${row(L('Tạm tính (S)', 'Subtotal (S)'), money(q.S), 'BR2')}
+  return `${row(L('Tạm tính (S)', 'Subtotal (S)'), money(q.S), 'BR1')}
   ${row(L(`Bếp vắng (Q) · tải ${Math.round(q.load * 100)}%`, `Quiet Kitchen (Q) · load ${Math.round(q.load * 100)}%`), q.Q ? '−' + money(q.Q) : money(0), 'BR7', q.Q ? 'disc' : '')}
   ${row(L('Voucher (V)', 'Voucher (V)') + (q.V ? ` · ${q.code}` : ''), q.V ? '−' + money(q.V) : money(0), 'BR9', q.V ? 'disc' : '')}
-  ${row(L(`Phí giao (D) · ${km(q.d)}`, `Delivery (D) · ${km(q.d)}`), q.waived ? L('Miễn phí', 'Free') : money(q.D), 'BR10')}
-  ${row(L(`Cao điểm (R) · ${q.clock}`, `Rush hour (R) · ${q.clock}`), money(q.R), 'BR3')}
+  ${row(L(`Phí giao (D) · ${km(q.d)}`, `Delivery (D) · ${km(q.d)}`), q.waived ? L('Miễn phí', 'Free') : money(q.D), q.waived ? 'BR6' : 'BR3')}
+  ${row(L(`Cao điểm (R) · ${q.clock}`, `Rush hour (R) · ${q.clock}`), money(q.R), 'BR4')}
   ${row(L('Mưa lớn', 'Heavy rain'), money(q.rain), 'BR5')}
   <div class="total"><span class="strong">${L('Tổng thanh toán', 'Total')}</span><span class="v num">${money(q.total)}</span></div>
   <div class="help" style="margin-top:6px">${L(`Làm tròn một lần đến 1.000 ₫ (BR11): ${fmt(q.raw)} → ${fmt(q.total)}.`, `Rounded once to the nearest 1,000 ₫ (BR11): ${fmt(q.raw)} → ${fmt(q.total)}.`)}</div>`;
 }
 const payOpt = (id, cls, code, name, sub, badge = '', dis = false) => `<button type="button" data-act="${dis ? '' : 'method:' + id}" class="pay ${ST.method === id ? 'on' : ''} ${dis ? 'dis' : ''}" style="text-align:left;width:100%" ${dis ? 'aria-disabled="true"' : ''}><span class="rd"></span><span class="pm ${cls}">${code}</span><span class="t"><b>${name}</b><span>${sub}</span></span>${badge}</button>`;
 function checkout() {
-  const q = quote(); const t = ST.tourist; const blocking = q.errors.length > 0;
-  if (t && !['paypal', 'apple', 'cod'].includes(ST.method)) ST.method = 'paypal';
-  if (!t && !['vnpay', 'momo', 'cod'].includes(ST.method)) ST.method = 'vnpay';
+  const q = quote(); const t = ST.tourist; const blocking = q.errors.length > 0 || Boolean(q.vErr);
+  if (!paymentMethods(t).includes(ST.method)) ST.method = t ? 'paypal' : 'vnpay';
   if (ST.method === 'cod' && !q.codOk) ST.method = t ? 'paypal' : 'vnpay';
-  const methods = t ? [['paypal', 'paypal', 'PayPal', 'PayPal', L(`Thu US$${(q.total / 25000).toFixed(2)} theo tỷ giá chốt 25.000 ₫`, `Charged as US$${(q.total / 25000).toFixed(2)} (rate 25,000 ₫ locked at checkout)`), '<span class="badge b-info">Sandbox API</span>'], ['apple', 'apple', 'Pay', 'Apple Pay', L('Touch ID / Face ID', 'Touch ID / Face ID on supported devices'), '<span class="badge b-neutral">Mock</span>']]
-    : [['vnpay', 'vnpay', 'VNPAY', 'VNPay', L('ATM, QR ngân hàng — chuyển tới cổng VNPay', 'ATM, banking QR — redirects to VNPay'), '<span class="badge b-info">Sandbox API</span>'], ['momo', 'momo', 'MoMo', L('Ví MoMo', 'MoMo wallet'), L('Thanh toán qua ví điện tử', 'E-wallet payment'), '<span class="badge b-neutral">Mock</span>']];
+  const methods = t ? [['paypal', 'paypal', 'PayPal', 'PayPal', L(`Thu US$${(q.total / 25000).toFixed(2)} theo tỷ giá chốt 25.000 ₫`, `Charged as US$${(q.total / 25000).toFixed(2)} (rate 25,000 ₫ locked at checkout)`), `<span class="badge b-info">Sandbox · ${L('mô phỏng', 'simulated')}</span>`], ['apple', 'apple', 'Pay', 'Apple Pay', L('Touch ID / Face ID', 'Touch ID / Face ID on supported devices'), '<span class="badge b-neutral">Mock</span>']]
+    : [['vnpay', 'vnpay', 'VNPAY', 'VNPay', L('ATM, QR ngân hàng · xem màn mô phỏng', 'ATM, banking QR · preview simulated payment'), `<span class="badge b-info">Sandbox · ${L('mô phỏng', 'simulated')}</span>`], ['momo', 'momo', 'MoMo', L('Ví MoMo', 'MoMo wallet'), L('Thanh toán qua ví điện tử', 'E-wallet payment'), '<span class="badge b-neutral">Mock</span>']];
   const next = ST.method === 'vnpay' ? 'vnpay' : ST.method === 'paypal' ? 'paypal' : 'placeorder';
   const ctaLabel = ST.method === 'vnpay' ? L('Thanh toán qua VNPay', 'Pay with VNPay') : ST.method === 'paypal' ? L('Tiếp tục với PayPal', 'Continue to PayPal') : ST.method === 'cod' ? L('Đặt đơn · trả tiền mặt', 'Place order · pay cash') : L('Thanh toán', 'Pay');
   return `${custTop()}<main class="page"><div class="container-xl">
@@ -720,12 +759,12 @@ function checkout() {
      ${payOpt('cod', 'cod', 'COD', L('Tiền mặt khi nhận hàng', 'Cash on delivery'), q.codOk ? L('Chỉ áp dụng đơn ≤ 1.000.000 ₫ (BR14)', 'Orders up to 1,000,000 ₫ only (BR14)') : L(`Không khả dụng: tổng ${money(q.total)} vượt 1.000.000 ₫ (BR14)`, `Unavailable: total ${money(q.total)} exceeds 1,000,000 ₫ (BR14)`), '', !q.codOk)}</div></div></section>
    <section class="card card-pad step"><span class="n">3</span><div class="flex-grow-1"><h3 class="t-h3" style="margin:0 0 12px;font-size:18px">${L('Mã ưu đãi', 'Voucher')}</h3>
      <div class="d-flex gap-2 align-items-start"><div class="field flex-grow-1"><div class="inwrap">${ic('ticket', 'ic-16')}<input class="input ${q.vErr ? 'err' : ''}" data-bind="voucherDraft" value="${esc(ST.voucherDraft ?? ST.voucher)}" placeholder="${L('Nhập mã, ví dụ GIAM20K', 'Enter code, e.g. GIAM20K')}" aria-label="voucher"></div>
-     ${q.vErr ? `<span class="help err">${ic('alert', 'ic-16')}${q.vErr}</span>` : q.V ? `<span class="help" style="color:var(--a700)">${ic('check', 'ic-16')} ${L(`Đã áp dụng ${q.code}: −${money(q.V)}`, `${q.code} applied: −${money(q.V)}`)}</span>` : `<span class="help">${L('Thử GIAM20K (−20.000 ₫, đơn từ 100.000 ₫) hoặc SAIGON50 (−15%, đơn từ 300.000 ₫). Mỗi đơn một mã (BR9).', 'Try GIAM20K (−20,000 ₫, from 100,000 ₫) or SAIGON50 (−15%, from 300,000 ₫). One code per order (BR9).')}</span>`}</div>
+     ${q.vErr ? `<span class="help err">${ic('alert', 'ic-16')}${esc(q.vErr)}</span>` : q.V ? `<span class="help" style="color:var(--a700)">${ic('check', 'ic-16')} ${L(`Đã áp dụng ${q.code}: −${money(q.V)}`, `${q.code} applied: −${money(q.V)}`)}</span>` : `<span class="help">${L('Thử GIAM20K (−20.000 ₫, đơn từ 100.000 ₫) hoặc SAIGON50 (−15%, đơn từ 300.000 ₫). Mỗi đơn một mã (BR9).', 'Try GIAM20K (−20,000 ₫, from 100,000 ₫) or SAIGON50 (−15%, from 300,000 ₫). One code per order (BR9).')}</span>`}</div>
      ${act('applyVoucher', L('Áp dụng', 'Apply'), 'btn btn-secondary btn-md')}</div></div></section>
   </div><div class="col-lg-5"><aside class="card sticky"><div class="card-hd"><h3>${L('Đơn hàng', 'Order summary')}</h3><span class="muted t-small">SaigonBite ${hubName(ST.hub)}</span></div><div style="padding:8px 24px 24px">
   ${q.lines.map(l => { const m = item(l.k); return `<div class="cline">${img(l.k, 'pic ph-img')}<div class="nm"><b>${l.q} × ${L(m.vi, m.en)}</b><span class="muted">${m.brand}</span></div><span class="num strong">${money(l.p * l.q)}</span></div>`; }).join('') || `<div class="empty-cart">${L('Giỏ hàng trống.', 'Your basket is empty.')} ${go('home', `<u>${L('Chọn món', 'Browse dishes')}</u>`)}</div>`}
   <div style="padding-top:12px">${breakdown(q)}</div>
-  <div style="margin-top:20px">${blocking || !q.S ? `<button class="btn btn-primary btn-lg btn-block" disabled>${ctaLabel}</button>` : btn(next, `${ctaLabel} · ${money(q.total)}`, 'primary', 'lg', 'btn-block')}</div>
+  <div style="margin-top:20px">${blocking || !q.S ? `<button class="btn btn-primary btn-lg btn-block" disabled>${ctaLabel}</button>` : next === 'placeorder' ? act('placeOrder:' + ST.method, `${ctaLabel} · ${money(q.total)}`, 'btn btn-primary btn-lg btn-block') : btn(next, `${ctaLabel} · ${money(q.total)}`, 'primary', 'lg', 'btn-block')}</div>
   <div class="help d-flex align-items-center gap-2 justify-content-center" style="margin-top:12px">${ic('lock', 'ic-16')}${L('Giá do máy chủ tính · môi trường Sandbox', 'Server-side pricing · sandbox environment')}</div></div></aside></div></div></div></main>`;
 }
 S.checkout = () => checkout();
@@ -738,12 +777,12 @@ S.address = () => { const q = quote(); return `${custTop()}<main class="page"><d
    ${act('locate', `${ic('crosshair', 'ic-16')}${L('Dùng vị trí hiện tại', 'Use my current location')}`, 'btn btn-secondary btn-md')}
    <div class="card card-pad" style="padding:18px"><div class="t-over mb-2">${L('Địa chỉ đã chọn', 'Selected address')}</div><div class="strong">${esc(ST.addr.vi)}</div><div class="t-small muted">${esc(ST.addr.sub)}</div>
     <div class="dist mt-3"><span class="kpi-mini"><span>${L('Khoảng cách', 'Distance')}</span><b class="num">${km(q.d)}</b></span><span class="kpi-mini"><span>${L('Phí giao', 'Delivery')}</span><b class="num">${q.d > 8 ? '—' : q.waived ? L('Miễn phí', 'Free') : money(q.D)}</b></span></div>
-    ${q.d > 8 ? `<div class="note err mt-3">${ic('alert')}<div>${L(`Ngoài bán kính 8 km của bếp ${hubName(ST.hub)} (BR1). Chọn địa chỉ gần hơn hoặc bếp khác.`, `Outside the 8 km radius of ${hubName(ST.hub)} (BR1). Pick a closer address or another hub.`)}</div></div>` : `<div class="note ok mt-3">${ic('check')}<div>${L('Trong vùng phục vụ.', 'Inside the delivery area.')} ${L('Biểu phí: ≤2 km 15.000 ₫ · đến 5 km +5.000 ₫/km · đến 8 km +7.000 ₫/km (BR10).', 'Fee: ≤2 km 15,000 ₫ · to 5 km +5,000 ₫/km · to 8 km +7,000 ₫/km (BR10).')}</div></div>`}
+    ${q.d > 8 ? `<div class="note err mt-3">${ic('alert')}<div>${L(`Ngoài bán kính 8 km của bếp ${hubName(ST.hub)} (BR2). Chọn địa chỉ gần hơn hoặc bếp khác.`, `Outside the 8 km radius of ${hubName(ST.hub)} (BR2). Pick a closer address or another hub.`)}</div></div>` : `<div class="note ok mt-3">${ic('check')}<div>${L('Trong vùng phục vụ.', 'Inside the delivery area.')} ${L('Biểu phí: ≤2 km 15.000 ₫ · đến 5 km +5.000 ₫/km · đến 8 km +7.000 ₫/km (BR3).', 'Fee: ≤2 km 15,000 ₫ · to 5 km +5,000 ₫/km · to 8 km +7,000 ₫/km (BR3).')}</div></div>`}
     <div class="mt-3">${q.d > 8 ? `<button class="btn btn-primary btn-lg btn-block" disabled>${L('Xác nhận địa chỉ', 'Confirm address')}</button>` : btn('checkout', L('Xác nhận địa chỉ', 'Confirm address'), 'primary', 'lg', 'btn-block')}</div></div>
    <div><div class="t-over mb-2">${L('Gợi ý nhanh', 'Quick picks')}</div><div class="chips">${PLACES.map(p => act('place:' + p.id, p.vi, `chip ${ST.addr.id === p.id ? 'on' : ''}`)).join('')}</div></div>
   </div><div class="col-lg-8">${mapBox('picker', 'xl')}<div class="help mt-2">${L('Vòng tròn: bán kính giao 8 km. Khoảng cách theo đường chim bay đến 0,01 km (A-06).', 'Circle: 8 km delivery radius. Straight-line distance to 0.01 km (A-06).')} © OpenStreetMap contributors.</div></div></div></div></main>`; };
 
-S.vnpay = () => { const q = quote(); return `<div class="gw"><div class="sandbox">${ic('alert', 'ic-16')} ${L('Môi trường thử nghiệm VNPay Sandbox — không trừ tiền thật', 'VNPay Sandbox test environment — no real money is charged')}</div>
+S.vnpay = () => { const q = quote(); return `<div class="gw"><div class="sandbox">${ic('alert', 'ic-16')} ${L('Mô phỏng VNPay Sandbox · không gửi giao dịch', 'VNPay Sandbox simulation · no transaction is sent')}</div>
  <div class="gwbar"><div class="container in"><span class="d-flex align-items-center gap-2"><span class="pm vnpay" style="width:56px">VNPAY</span><b>${L('Cổng thanh toán', 'Payment gateway')}</b></span><span class="t-small muted">sandbox.vnpayment.vn</span></div></div>
  <div class="container" style="padding:40px 12px 64px"><div class="row g-4 justify-content-center"><div class="col-lg-4 order-lg-2"><div class="card card-pad">
    <div class="t-over mb-2">${L('Thông tin đơn hàng', 'Order details')}</div>
@@ -754,52 +793,60 @@ S.vnpay = () => { const q = quote(); return `<div class="gw"><div class="sandbox
   <div class="col-lg-6"><div class="card card-pad"><h2 class="t-h3" style="margin:0 0 4px">${L('Thanh toán bằng thẻ ATM nội địa', 'Pay with domestic ATM card')}</h2><p class="muted t-small" style="margin:0 0 20px">${L('Ngân hàng: NCB (thẻ test do VNPay cung cấp)', 'Bank: NCB (VNPay test card)')}</p>
    <div class="d-flex flex-column gap-3"><div class="field"><span class="label">${L('Số thẻ', 'Card number')}</span><div class="input num">9704 1985 2619 1432 198</div></div>
    <div class="row g-3"><div class="col-7 field"><span class="label">${L('Tên chủ thẻ', 'Card holder')}</span><div class="input">NGUYEN VAN A</div></div><div class="col-5 field"><span class="label">${L('Ngày phát hành', 'Issue date')}</span><div class="input num">07/15</div></div></div>
-   <div class="field"><span class="label">${L('Mã OTP', 'OTP code')}</span><div class="input focus num">123456</div><span class="help">${L('Sau khi xác nhận, VNPay gọi IPN về SaigonBite; đơn chỉ được ghi nhận khi chữ ký HMAC-SHA512 hợp lệ.', 'After confirmation VNPay calls the SaigonBite IPN; the order is marked paid only if the HMAC-SHA512 signature is valid.')}</span></div></div>
-   <div class="d-flex gap-2 mt-4">${btn('checkout', L('Huỷ giao dịch', 'Cancel'), 'secondary', 'lg')}${btn('placeorder', `${L('Xác nhận thanh toán', 'Confirm payment')}`, 'primary', 'lg', 'flex-grow-1')}</div></div></div></div></div></div>`; };
+   <div class="field"><span class="label">${L('Mã OTP', 'OTP code')}</span><div class="input focus num">123456</div><span class="help">${L('Bản triển khai sẽ xác minh chữ ký HMAC-SHA512 và số tiền qua IPN trước khi ghi nhận thanh toán.', 'The planned integration verifies the IPN signature and amount before recording payment.')}</span></div></div>
+   <div class="d-flex gap-2 mt-4">${btn('checkout', L('Huỷ giao dịch', 'Cancel'), 'secondary', 'lg')}${act('placeOrder:vnpay', L('Xác nhận mô phỏng', 'Confirm simulation'), 'btn btn-primary btn-lg flex-grow-1')}</div></div></div></div></div></div>`; };
 
-S.paypal = () => { const q = quote(); return `<div class="gw"><div class="sandbox">${ic('alert', 'ic-16')} PayPal Developer Sandbox — ${L('tài khoản thử, không dùng tiền thật', 'test buyer account, no real funds')}</div>
+S.paypal = () => { const q = quote(); return `<div class="gw"><div class="sandbox">${ic('alert', 'ic-16')} PayPal Developer Sandbox · ${L('mô phỏng, không gửi giao dịch', 'simulation, no transaction is sent')}</div>
  <div class="container" style="max-width:480px;padding:48px 16px"><div class="card card-pad text-center"><span class="pm paypal mx-auto" style="width:72px;height:36px;font-size:13px">PayPal</span>
   <h2 class="t-h3" style="margin:20px 0 4px">Pay SAIGONBITE</h2><div class="t-display num" style="font-size:40px;line-height:48px">US$${(q.total / 25000).toFixed(2)}</div><div class="muted t-small">= ${money(q.total)} · order SB-043 · rate 25,000 ₫ (A-13)</div>
   <div class="text-start mt-4"><div class="sumrow"><span>Buyer</span><b>sb-tourist@personal.example.com</b></div><div class="sumrow"><span>Pay with</span><b>PayPal balance (sandbox)</b></div><div class="sumrow"><span>Order ID</span><b class="num">5O190127TN364715T</b></div><div class="sumrow"><span>Intent</span><b>CAPTURE</b></div></div>
-  <div class="d-flex flex-column gap-2 mt-4">${btn('placeorder', 'Complete purchase', 'primary', 'lg', 'btn-block')}${btn('checkout', 'Cancel and return to SaigonBite', 'ghost', 'md', 'btn-block')}</div></div></div></div>`; };
+  <div class="d-flex flex-column gap-2 mt-4">${act('placeOrder:paypal', L('Xác nhận mô phỏng', 'Confirm simulation'), 'btn btn-primary btn-lg btn-block')}${btn('checkout', 'Cancel and return to SaigonBite', 'ghost', 'md', 'btn-block')}</div></div></div></div>`; };
 
 function tracking(modal) {
   if (!ST.order) ST.order = sampleOrder();
-  const o = ST.order, q = quote(o.cart, { clock: o.snap.clock, rain: o.snap.rain, load: o.snap.load, prices: o.snap.prices, addr: o.snap.addr, hub: o.snap.hub, voucher: '' });
+  const o = ST.order, q = orderQuote(o, o.cart, true);
   const term = ['Delivered', 'Cancelled', 'Failed'].includes(o.status);
   const idx = FLOW.indexOf(o.status);
   const ev = FLOW.map((s, i) => { const h = o.history.find(x => x[0] === s); const cls = o.status === 'Cancelled' || o.status === 'Failed' ? (h ? 'done' : '') : i < idx || o.status === 'Delivered' ? 'done' : i === idx ? 'cur' : '';
-    const d = i === 0 ? (o.method === 'cod' ? L('Thanh toán khi nhận hàng', 'Cash on delivery') : L(`Thanh toán ${o.method.toUpperCase()} thành công · đã kiểm chữ ký`, `${o.method.toUpperCase()} payment captured · signature verified`)) : i === idx && !term ? (s === 'Placed' ? L('Bạn có thể sửa món hoặc huỷ ở bước này', 'You can still edit or cancel at this step') : s === 'Out for Delivery' ? L('Shipper đang trên đường — xem bản đồ', 'Your rider is on the way — see the map') : '') : '';
+    const d = i === 0 ? (o.method === 'cod' ? L('Thanh toán khi nhận hàng', 'Cash on delivery') : L(`Đã mô phỏng thanh toán ${paymentName(o.method)}`, `${paymentName(o.method)} payment simulated`)) : i === idx && !term ? (s === 'Placed' ? L('Bạn có thể sửa món hoặc huỷ ở bước này', 'You can still edit or cancel at this step') : s === 'Out for Delivery' ? L('Shipper đang trên đường — xem bản đồ', 'Your rider is on the way — see the map') : '') : '';
     return `<div class="ev ${cls}"><span class="bul">${cls === 'done' ? ic('check', 'ic-16') : ''}</span><div class="d-flex justify-content-between"><h5>${sName(s)}</h5><span class="t-small muted num">${h ? h[1] : ''}</span></div>${d ? `<div class="t-small muted">${d}</div>` : ''}</div>`; }).join('');
   const nextS = ALLOWED[o.status].find(s => s !== 'Cancelled' && s !== 'Failed');
+  const refund = o.refunded ?? (o.method !== 'cod' && o.status === 'Cancelled' ? o.paid : 0);
+  const paymentStatus = refund ? L('Đã mô phỏng hoàn tiền', 'Refund simulated')
+    : o.status === 'Cancelled' || o.status === 'Failed' ? L('Không thu tiền', 'No payment collected')
+    : o.method !== 'cod' ? L('Đã mô phỏng thanh toán', 'Payment simulated')
+    : o.status === 'Delivered' ? L('Đã xác nhận thu', 'Cash collected') : L('Thu khi giao', 'Collect on delivery');
   const badge = o.status === 'Delivered' ? 'b-success' : ['Cancelled', 'Failed'].includes(o.status) ? 'b-error' : 'b-primary';
   return `${custTop()}<main class="page"><div class="container-xl">
   <div class="crumb">${L('Đơn hàng', 'Orders')} ${ic('right', 'ic-16')} <b>${o.id}</b></div>
   <div class="ptitle"><div><div class="d-flex align-items-center gap-2"><h1 class="t-h1">${L('Đơn', 'Order')} ${o.id}</h1><span class="badge ${badge}"><span class="dot"></span>${o.status}</span></div>
    <div class="muted">${L('Dự kiến giao 15:35 – 15:45', 'Estimated 15:35 – 15:45')} · SaigonBite ${hubName(o.snap.hub)} → ${esc(o.snap.addr.vi)}</div></div>
    <div class="d-flex gap-2 flex-wrap">${ALLOWED[o.status].includes('Cancelled') ? btn('cancel', `${ic('x', 'ic-16')}${L('Huỷ đơn', 'Cancel order')}`, 'danger', 'md') : ''}${o.status === 'Placed' ? btn('edit', `${ic('pencil', 'ic-16')}${L('Sửa món', 'Edit items')}`, 'secondary', 'md') : `<button class="btn btn-secondary btn-md" disabled title="${L('Chỉ sửa khi Placed (BR17)', 'Editable only while Placed (BR17)')}">${ic('pencil', 'ic-16')}${L('Sửa món', 'Edit items')}</button>`}</div></div>
-  <div class="row g-4"><div class="col-lg-7 d-flex flex-column gap-4"><div class="card card-pad"><div class="d-flex justify-content-between align-items-center mb-3"><h3 class="t-h3" style="margin:0;font-size:18px">${L('Hành trình đơn hàng', 'Order progress')}</h3>${!term ? act('advance', `${ic('sliders', 'ic-16')}${L('Mô phỏng bước tiếp', 'Simulate next step')}${nextS ? ` → ${sName(nextS)}` : ''}`, 'btn btn-ghost btn-sm') : ''}</div>
-   <div class="tl">${ev}${o.status === 'Cancelled' || o.status === 'Failed' ? `<div class="ev cur"><span class="bul" style="border-color:var(--error);box-shadow:0 0 0 4px var(--error-bg)"></span><h5 style="color:var(--error)">${sName(o.status)}</h5><div class="t-small muted">${o.status === 'Cancelled' ? L(`Đã hoàn ${money(o.paid)}`, `Refunded ${money(o.paid)}`) : L('Không liên lạc được khách (A-02)', 'Customer unreachable (A-02)')}</div></div>` : ''}</div>
-   <div class="note info mt-2">${ic('info')}<div>${L('Sửa món chỉ được khi đơn ở trạng thái Placed. Giá được tính lại theo điều kiện lúc đặt (15:00, tải 20%, không mưa) — BR17.', 'Items can be edited only while Placed. Prices are re-quoted with the placement conditions (15:00, load 20%, no rain) — BR17.')}</div></div></div>
+  <div class="row g-4"><div class="col-lg-7 d-flex flex-column gap-4"><div class="card card-pad"><div class="d-flex justify-content-between align-items-center mb-3"><h3 class="t-h3" style="margin:0;font-size:18px">${L('Hành trình đơn hàng', 'Order progress')}</h3>${nextS === 'Delivered' && o.method === 'cod' ? btn('shipper', L('Mở màn hình shipper', 'Open rider screen'), 'secondary', 'sm') : !term ? act('advance', `${ic('sliders', 'ic-16')}${L('Mô phỏng bước tiếp', 'Simulate next step')}${nextS ? ` → ${sName(nextS)}` : ''}`, 'btn btn-ghost btn-sm') : ''}</div>
+   <div class="tl">${ev}${o.status === 'Cancelled' || o.status === 'Failed' ? `<div class="ev cur"><span class="bul" style="border-color:var(--error);box-shadow:0 0 0 4px var(--error-bg)"></span><h5 style="color:var(--error)">${sName(o.status)}</h5><div class="t-small muted">${o.status === 'Failed' ? L('Không liên lạc được khách (A-02)', 'Customer unreachable (A-02)') + ' · ' : ''}${paymentStatus}</div></div>` : ''}</div>
+   <div class="note info mt-2">${ic('info')}<div>${L('Sửa món chỉ được khi đơn ở trạng thái Placed. Giá được tính lại theo điều kiện lúc đặt — BR17.', 'Items can be edited only while Placed. Prices are re-quoted with the placement conditions — BR17.')}</div></div></div>
    <div class="card card-pad"><div class="d-flex justify-content-between align-items-center mb-3"><h3 class="t-h3" style="margin:0;font-size:18px">${L('Bản đồ giao hàng', 'Delivery map')}</h3>${o.status === 'Out for Delivery' ? `<span class="pill-live"><i></i>${L('Shipper đang di chuyển', 'Rider moving')}</span>` : `<span class="t-small muted">${km(q.d)}</span>`}</div>${mapBox('track')}</div></div>
-  <div class="col-lg-5 d-flex flex-column gap-4"><div class="card card-pad"><div class="d-flex justify-content-between align-items-center"><div class="t-over">${L('Thanh toán', 'Payment')}</div><span class="badge ${o.status === 'Cancelled' ? 'b-neutral' : 'b-success'}">${ic('check', 'ic-16')}${o.status === 'Cancelled' ? L('Đã hoàn tiền', 'Refunded') : o.method === 'cod' ? L('Thu khi giao', 'Collect on delivery') : L('Đã thanh toán', 'Paid')}</span></div>
-   <div class="d-flex align-items-center gap-3 mt-3"><span class="pm ${o.method === 'paypal' ? 'paypal' : o.method === 'cod' ? 'cod' : 'vnpay'}" style="width:56px">${o.method === 'paypal' ? 'PayPal' : o.method === 'cod' ? 'COD' : 'VNPAY'}</span><div><div class="strong num">${money(o.paid)}</div><div class="t-small muted">${o.method === 'paypal' ? 'Sandbox capture COMPLETED · 5O190127TN364715T' : o.method === 'cod' ? L('Shipper xác nhận đã thu (BR14)', 'Rider confirms collection (BR14)') : 'Sandbox · TxnRef SB-042-01 · HMAC ✓'}</div></div></div></div>
+  <div class="col-lg-5 d-flex flex-column gap-4"><div class="card card-pad"><div class="d-flex justify-content-between align-items-center"><div class="t-over">${L('Thanh toán', 'Payment')}</div><span class="badge ${o.status === 'Cancelled' ? 'b-neutral' : 'b-success'}">${ic('check', 'ic-16')}${paymentStatus}</span></div>
+   <div class="d-flex align-items-center gap-3 mt-3"><span class="pm ${o.method}" style="min-width:56px">${paymentName(o.method)}</span><div><div class="strong num">${money(refund || o.total)}</div><div class="t-small muted">${o.method === 'cod' ? L('Xác nhận thu tiền trên màn shipper (BR14)', 'Confirm collection on the rider screen (BR14)') : L('Giao dịch mô phỏng', 'Simulated transaction')}</div></div></div></div>
    <div class="card card-pad"><div class="t-over mb-2">${L('Chi tiết', 'Details')}</div>${q.lines.map(l => { const m = item(l.k); return `<div class="sumrow"><span>${l.q} × ${L(m.vi, m.en)}</span><b class="num">${money(l.p * l.q)}</b></div>`; }).join('')}<div style="padding-top:8px">${breakdown(Object.assign({}, q))}</div></div>
    <div class="card card-pad"><div class="t-over mb-2">${L('Kiểm tra máy trạng thái', 'State machine check')}</div><p class="t-small muted" style="margin:0 0 10px">${L('Thử một chuyển tiếp không hợp lệ — hệ thống phải từ chối (BR15).', 'Try an invalid transition — the system must refuse it (BR15).')}</p>${act('bad', `${ic('alert', 'ic-16')}${o.status} → ${badTarget(o.status)} ${L('(gọi trực tiếp)', '(direct call)')}`, 'btn btn-secondary btn-sm')}</div></div></div></div></main>
   ${modal || ''}`;
 }
 S.track = () => tracking();
-S.edit = () => { const o = ST.order || (ST.order = sampleOrder()); const draft = ST.editDraft || (ST.editDraft = Object.assign({}, o.cart, { comtam: (o.cart.comtam || 0) + 1 }));
-  const q = quote(draft, { clock: o.snap.clock, rain: o.snap.rain, load: o.snap.load, prices: o.snap.prices, addr: o.snap.addr, hub: o.snap.hub, voucher: '' }); const diff = q.total - o.paid;
+S.edit = () => { const o = ST.order || (ST.order = sampleOrder()); const draft = ST.editDraft ?? (ST.editDraft = SHOT && o.cart.comtam < 20 ? { ...o.cart, comtam: o.cart.comtam + 1 } : { ...o.cart });
+  if (o.status !== 'Placed') return tracking();
+  const q = orderQuote(o, draft), diff = q.total - o.total, error = editError(o, q);
   return tracking(`<div class="scrim"><div class="modal" role="dialog" aria-modal="true"><div class="hd"><div><h3>${L('Sửa món', 'Edit items')} · ${o.id}</h3><div class="t-small muted">${L('Giá giữ theo điều kiện lúc đặt (BR17, A-07)', 'Quoted with placement conditions (BR17, A-07)')}</div></div>${go('track', ic('x'), 'iconbtn', 'aria-label="close"')}</div>
-  <div class="bd">${Object.keys(o.snap.prices).map(k => { const m = item(k); return `<div class="cline">${img(k, 'pic ph-img')}<div class="nm"><b>${L(m.vi, m.en)}</b><span class="muted num">${money(o.snap.prices[k])}</span></div><span class="stepper">${act('edec:' + k, ic('minus', 'ic-16'), 'stepper-b')}<b>${draft[k] || 0}</b>${act('einc:' + k, ic('plus', 'ic-16'), 'stepper-b')}</span></div>`; }).join('')}
-   <div style="padding-top:12px"><div class="sumrow"><span>${L('Tạm tính mới', 'New subtotal')}</span><b class="num">${money(q.S)}</b></div><div class="sumrow disc"><span>${L('Bếp vắng 10% (tải lúc đặt 20%)', 'Quiet Kitchen 10% (load at placement 20%)')}</span><b class="num">−${money(q.Q)}</b></div><div class="sumrow"><span>${L('Phí giao', 'Delivery')} ${km(q.d)}</span><b class="num">${q.waived ? L('Miễn phí', 'Free') : money(q.D)}</b></div>
+  <div class="bd">${Object.keys({ ...o.cart, ...o.snap.prices }).filter(k => item(k) && !item(k).off && serves(o.snap.hub, item(k))).map(k => { const m = item(k); return `<div class="cline">${img(k, 'pic ph-img')}<div class="nm"><b>${L(m.vi, m.en)}</b><span class="muted num">${money(o.snap.prices[k] ?? price(k))}</span></div><span class="stepper">${act('edec:' + k, ic('minus', 'ic-16'), 'stepper-b')}<b>${draft[k] || 0}</b>${act('einc:' + k, ic('plus', 'ic-16'), 'stepper-b')}</span></div>`; }).join('')}
+   <div style="padding-top:12px"><div class="sumrow"><span>${L('Tạm tính mới', 'New subtotal')}</span><b class="num">${money(q.S)}</b></div><div class="sumrow disc"><span>${L('Bếp vắng (theo tải lúc đặt)', 'Quiet Kitchen (placement load)')}</span><b class="num">−${money(q.Q)}</b></div><div class="sumrow"><span>${L('Phí giao', 'Delivery')} ${km(q.d)}</span><b class="num">${q.waived ? L('Miễn phí', 'Free') : money(q.D)}</b></div>
    <div class="total"><span class="strong">${L('Tổng mới', 'New total')}</span><span class="v num">${money(q.total)}</span></div></div>
-   ${q.errors.length ? `<div class="note err mt-3">${ic('alert')}<div>${q.errors[0][1]}</div></div>` : diff ? `<div class="note warn mt-3">${ic('card')}<div>${L(`Đã thanh toán ${money(o.paid)}. Hệ thống sẽ ${diff > 0 ? 'thu thêm' : 'hoàn lại'}`, `Already paid ${money(o.paid)}. We will ${diff > 0 ? 'charge an extra' : 'refund'}`)} <b class="num">${money(Math.abs(diff))}</b> ${L('qua VNPay (A-11).', 'via VNPay (A-11).')}</div></div>` : ''}</div>
-  <div class="ft">${btn('track', L('Huỷ', 'Discard'), 'secondary', 'md')}${q.errors.length || !q.S ? `<button class="btn btn-primary btn-md" disabled>${L('Lưu', 'Save')}</button>` : act('saveEdit', diff > 0 ? L('Lưu và thanh toán thêm', 'Save & pay difference') : L('Lưu thay đổi', 'Save changes'), 'btn btn-primary btn-md')}</div></div></div>`); };
-S.cancel = () => { const o = ST.order || (ST.order = sampleOrder()); return tracking(`<div class="scrim"><div class="modal" role="dialog" aria-modal="true" style="width:480px"><div class="bd" style="padding-top:28px"><div class="empty" style="padding:0 0 8px"><div class="ill" style="background:var(--error-bg);color:var(--error)">${ic('x', 'ic-24')}</div>
-  <h3 class="t-h3" style="margin:0 0 8px">${L(`Huỷ đơn ${o.id}?`, `Cancel order ${o.id}?`)}</h3><p class="muted" style="margin:0">${L(`Bạn sẽ được hoàn ${money(o.paid)} trong 1–3 ngày làm việc. Không thể hoàn tác.`, `You will be refunded ${money(o.paid)} within 1–3 business days. This cannot be undone.`)}</p></div></div>
-  <div class="ft">${btn('track', L('Giữ đơn', 'Keep order'), 'secondary', 'md')}${act('doCancel', L('Huỷ và hoàn tiền', 'Cancel & refund'), 'btn btn-md', 'style="background:var(--error);color:#fff"')}</div></div></div>`); };
+   ${error ? `<div class="note err mt-3">${ic('alert')}<div>${error}</div></div>` : diff && o.method !== 'cod' ? `<div class="note warn mt-3">${ic('card')}<div>${L(`Đã thanh toán ${money(o.paid)}. Hệ thống sẽ ${diff > 0 ? 'thu thêm' : 'hoàn lại'}`, `Already paid ${money(o.paid)}. We will ${diff > 0 ? 'charge an extra' : 'refund'}`)} <b class="num">${money(Math.abs(diff))}</b> ${L(`qua ${paymentName(o.method)} (mô phỏng, A-11).`, `via ${paymentName(o.method)} (simulated, A-11).`)}</div></div>` : ''}</div>
+  <div class="ft">${btn('track', L('Huỷ', 'Discard'), 'secondary', 'md')}${error ? `<button class="btn btn-primary btn-md" disabled>${L('Lưu', 'Save')}</button>` : act('saveEdit', diff > 0 && o.method !== 'cod' ? L('Lưu và thanh toán thêm', 'Save & pay difference') : L('Lưu thay đổi', 'Save changes'), 'btn btn-primary btn-md')}</div></div></div>`); };
+S.cancel = () => { const o = ST.order || (ST.order = sampleOrder());
+  if (!ALLOWED[o.status].includes('Cancelled')) return tracking();
+  return tracking(`<div class="scrim"><div class="modal" role="dialog" aria-modal="true" style="width:480px"><div class="bd" style="padding-top:28px"><div class="empty" style="padding:0 0 8px"><div class="ill" style="background:var(--error-bg);color:var(--error)">${ic('x', 'ic-24')}</div>
+  <h3 class="t-h3" style="margin:0 0 8px">${L(`Huỷ đơn ${o.id}?`, `Cancel order ${o.id}?`)}</h3><p class="muted" style="margin:0">${o.method === 'cod' ? L('Đơn COD chưa thu tiền.', 'Cash has not been collected.') : L(`Hoàn ${money(o.paid)} qua giao dịch mô phỏng.`, `Simulate a refund of ${money(o.paid)}.`)}</p></div></div>
+  <div class="ft">${btn('track', L('Giữ đơn', 'Keep order'), 'secondary', 'md')}${act('doCancel', o.method === 'cod' ? L('Huỷ đơn', 'Cancel order') : L('Huỷ và hoàn tiền', 'Cancel & refund'), 'btn btn-md', 'style="background:var(--error);color:#fff"')}</div></div></div>`); };
 
 S.busy = () => { const hub = 'td', load = loadOf(hub); return `${custTop()}<main class="page"><div class="container-xl">
   <div class="crumb">${L('Trang chủ', 'Home')} ${ic('right', 'ic-16')} <b>SaigonBite Tân Định</b></div>
@@ -855,9 +902,9 @@ function catalog(modal) {
    `<span class="btn btn-secondary btn-md">${ic('download', 'ic-16')}${L('Xuất CSV', 'Export CSV')}</span>${btn('catalog', `${ic('plus', 'ic-16')}${L('Thêm món', 'Add dish')}`, 'primary', 'md')}`,
    `<div class="tabs"><span class="on">${L('Món ăn', 'Dishes')}</span><span>${L('Thương hiệu', 'Brands')}</span><span>${L('Danh mục', 'Categories')}</span></div>
    <div class="card"><div class="filters"><span class="search" style="max-width:300px;background:var(--surface)">${ic('search', 'ic-16')}${L('Tìm món…', 'Search dishes…')}</span><span class="btn btn-secondary btn-sm">${ic('filter', 'ic-16')}${L('Thương hiệu: Tất cả', 'Brand: All')}</span></div>
-   <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>${L('Món', 'Dish')}</th><th class="hide-m">${L('Thương hiệu', 'Brand')}</th><th class="hide-m">${L('Danh mục', 'Category')}</th><th class="r">${L('Giá bán', 'Price')}</th><th>${L('Trạng thái', 'Status')}</th><th class="r"></th></tr></thead>
+   <div style="overflow-x:auto"><table class="tbl catalog-table"><thead><tr><th>${L('Món', 'Dish')}</th><th class="hide-m">${L('Thương hiệu', 'Brand')}</th><th class="hide-m">${L('Danh mục', 'Category')}</th><th class="r">${L('Giá bán', 'Price')}</th><th class="hide-m">${L('Trạng thái', 'Status')}</th><th class="r"></th></tr></thead>
    <tbody>${show.map(m => `<tr><td><div class="d-flex align-items-center gap-3">${img(m.k, 'thumb ph-img')}<span class="strong">${L(m.vi, m.en)}</span></div></td><td class="hide-m">${m.brand}</td><td class="hide-m">${catN[m.cat]}</td><td class="r num strong">${money(price(m.k))}</td>
-     <td>${m.off ? `<span class="badge b-neutral">${L('Ngừng bán', 'Inactive')}</span>` : `<span class="badge b-success"><span class="dot"></span>${L('Đang bán', 'Active')}</span>`}</td>
+     <td class="hide-m">${m.off ? `<span class="badge b-neutral">${L('Ngừng bán', 'Inactive')}</span>` : `<span class="badge b-success"><span class="dot"></span>${L('Đang bán', 'Active')}</span>`}</td>
      <td class="r"><span class="d-inline-flex gap-1">${go(m.k === 'trada' ? 'catalogEdit' : 'catalog', ic('pencil', 'ic-16'), 'btn btn-ghost btn-sm', `aria-label="${L('Sửa', 'Edit')}"`)}<span class="btn btn-ghost btn-sm" aria-label="archive">${ic('archive', 'ic-16')}</span></span></td></tr>`).join('')}</tbody></table></div>
    <div class="pager"><span>${L('1–7 / 10 món', '1–7 of 10 dishes')}</span><span class="pg"><span>${ic('left', 'ic-16')}</span><span class="on">1</span><span>2</span><span>${ic('right', 'ic-16')}</span></span></div></div>
    <div class="note info mt-4">${ic('archive')}<div>${L('“Ngừng bán” là xoá mềm: món ẩn khỏi giỏ mới nhưng đơn cũ và R1 vẫn giữ tên, nhóm và giá lúc bán (FR34).', '“Inactive” is a soft delete: hidden from new baskets while old orders and R1 keep the name, category and sale price (FR34).')}</div></div>${modal || ''}`);
@@ -910,20 +957,42 @@ S.kitchen = () => { const p = Math.round(loadOf('bt') * 100); return admin('kitc
    ${list.map(([id, it, tm, pm]) => `<div class="ticket"><div class="d-flex justify-content-between align-items-center mb-2"><b class="strong">${id}</b><span class="badge ${tm === '9′' ? 'b-warning' : 'b-neutral'}">${ic('timer', 'ic-16')}${tm}</span></div><div class="t-small" style="color:var(--n700)">${it}</div><div class="t-small muted mt-1">${pm}</div>
    <div class="d-flex gap-2 mt-3">${st === 'Placed' ? `${act('kreject', L('Từ chối', 'Reject'), 'btn btn-danger btn-sm')}${act('kconfirm', L('Xác nhận', 'Confirm'), 'btn btn-primary btn-sm flex-grow-1')}` : st === 'Preparing' ? act('kready', L('Đã xong', 'Mark ready'), 'btn btn-primary btn-sm flex-grow-1') : `<span class="t-small muted">${L('Chờ shipper nhận', 'Waiting for rider')}</span>`}</div></div>`).join('')}</div>`).join('')}</div>`); };
 
-S.shipper = () => `<div style="max-width:420px;margin:0 auto;min-height:100vh;background:var(--n50)"><header class="topbar"><div class="in" style="padding:0 16px;height:60px;justify-content:space-between">${go('dashboard', `<span class="mk">${ic('truck', 'ic-16')}</span>${L('Giao hàng', 'Deliveries')}`, 'logo')}<span class="d-flex gap-2">${langToggle()}${themeBtn()}</span></div></header>
- <main style="padding:16px"><div class="card card-pad"><div class="d-flex justify-content-between align-items-center"><b class="t-h3">SB-041</b><span class="badge b-neutral">Out for Delivery</span></div>
-  <div class="mt-3 d-flex flex-column gap-2 t-small"><span class="d-flex gap-2">${ic('user', 'ic-16')}Lê Thị Mai · 0912 345 678</span><span class="d-flex gap-2">${ic('pin', 'ic-16')}Vinhomes Central Park · 3,2 km</span></div>
+S.shipper = () => {
+  const live = ST.order?.status === 'Out for Delivery' ? ST.order : null;
+  const demo = live || { id: 'SB-041', method: 'cod', total: 205000, snap: { addr: PLACES[0], hub: 'bt' } };
+  const cod = demo.method === 'cod';
+  return `<div style="max-width:420px;margin:0 auto;min-height:100vh;background:var(--n50)"><header class="topbar"><div class="in" style="padding:0 16px;height:60px;justify-content:space-between">${go('dashboard', `<span class="mk">${ic('truck', 'ic-16')}</span>${L('Giao hàng', 'Deliveries')}`, 'logo')}<span class="d-flex gap-2">${langToggle()}${themeBtn()}</span></div></header>
+ <main style="padding:16px"><div class="card card-pad"><div class="d-flex justify-content-between align-items-center"><b class="t-h3">${demo.id}</b><span class="badge b-neutral">Out for Delivery</span></div>
+  <div class="mt-3 d-flex flex-column gap-2 t-small"><span class="d-flex gap-2">${ic('user', 'ic-16')}Lê Thị Mai · 0912 345 678</span><span class="d-flex gap-2">${ic('pin', 'ic-16')}${esc(demo.snap.addr.vi)} · ${km(haversine(HUBS[demo.snap.hub], demo.snap.addr))}</span></div>
   <div class="mt-3">${mapBox('shipper')}</div>
-  <div class="note warn mt-3">${ic('cash')}<div><b>${L('Thu tiền mặt', 'Collect cash')} <span class="num">${money(205000)}</span></b><br>${L('Xác nhận đã thu trước khi hoàn tất (BR14).', 'Confirm collection before completing (BR14).')}</div></div>
-  <label class="d-flex gap-2 align-items-center mt-3 t-small"><input type="checkbox" checked style="width:18px;height:18px;accent-color:var(--p600)"> ${L('Đã nhận đủ 205.000 ₫ từ khách', 'Received 205,000 ₫ from customer')}</label>
-  <div class="d-flex flex-column gap-2 mt-4">${act('sdeliver', `${ic('check', 'ic-16')}${L('Đã giao & thu tiền', 'Delivered & collected')}`, 'btn btn-primary btn-lg btn-block')}${act('sfail', `${ic('phone', 'ic-16')}${L('Không liên lạc được khách', 'Customer unreachable')}`, 'btn btn-secondary btn-lg btn-block')}</div></div></main></div>`;
+  ${cod ? `<div class="note warn mt-3">${ic('cash')}<div><b>${L('Thu tiền mặt', 'Collect cash')} <span class="num">${money(demo.total)}</span></b><br>${L('Xác nhận đã thu trước khi hoàn tất (BR14).', 'Confirm collection before completing (BR14).')}</div></div>
+  <label class="d-flex gap-2 align-items-center mt-3 t-small"><input type="checkbox" id="cash-collected" ${SHOT ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--p600)"> ${L('Đã nhận đủ tiền từ khách', 'Cash collected in full')}</label>` : ''}
+  <div class="d-flex flex-column gap-2 mt-4">${act('sdeliver', `${ic('check', 'ic-16')}${cod ? L('Đã giao & thu tiền', 'Delivered & collected') : L('Đã giao', 'Delivered')}`, 'btn btn-primary btn-lg btn-block')}${act('sfail', `${ic('phone', 'ic-16')}${L('Không liên lạc được khách', 'Customer unreachable')}`, 'btn btn-secondary btn-lg btn-block')}</div></div></main></div>`;
+};
 
 S.credits = () => `${custTop()}<main class="page"><div class="container-xl" style="max-width:900px"><h1 class="t-h2">${L('Nguồn ảnh & bản đồ', 'Image & map credits')}</h1><p class="muted">${L('Ảnh món ăn từ Wikimedia Commons theo giấy phép bên dưới. Bản đồ © OpenStreetMap contributors (ODbL), thư viện Leaflet (BSD-2). Không dùng ảnh do AI tạo.', 'Food photos from Wikimedia Commons under the licenses listed. Map data © OpenStreetMap contributors (ODbL), Leaflet (BSD-2). No AI-generated images.')}</p>
- <div class="card"><table class="tbl"><thead><tr><th>${L('Ảnh', 'Image')}</th><th>${L('Tệp gốc', 'Source file')}</th><th>${L('Giấy phép', 'License')}</th></tr></thead><tbody>${(window.CREDITS || []).map(c => `<tr><td>${img(c.k, 'thumb ph-img')}</td><td class="t-small">${c.title}<br><span class="muted">${c.artist}</span></td><td><span class="badge b-neutral">${c.lic}</span></td></tr>`).join('')}</tbody></table></div></div></main>`;
+ <div class="card credits-table"><table class="tbl"><thead><tr><th>${L('Ảnh', 'Image')}</th><th>${L('Tệp gốc', 'Source file')}</th><th>${L('Giấy phép', 'License')}</th></tr></thead><tbody>${(window.CREDITS || []).map(c => `<tr><td>${img(c.k, 'thumb ph-img')}</td><td class="t-small">${c.title}<br><span class="muted">${c.artist}</span></td><td><span class="badge b-neutral">${c.lic}</span></td></tr>`).join('')}</tbody></table></div></div></main>`;
 
-/* placeorder: creates the order from the live quote, then shows tracking */
-S.placeorder = () => { const q = quote(); if (!q.errors.length && q.S) { ST.order = { id: ST.tourist ? 'SB-043' : 'SB-042', status: 'Placed', method: ST.method, cart: Object.assign({}, ST.cart), snap: { clock: ST.clock, rain: ST.rain, load: loadOf(ST.hub), prices: Object.fromEntries(q.lines.map(l => [l.k, l.p])), addr: ST.addr, hub: ST.hub }, total: q.total, paid: q.total, history: [['Placed', '15:02']], progress: 0 }; ST.editDraft = null; save(); }
-  history.replaceState(null, '', '#track'); return tracking(); };
+S.placeorder = checkout;
+function placeOrder(expectedMethod) {
+  const q = quote(), method = ST.method;
+  const eligible = paymentMethods(ST.tourist).includes(method) && (method !== 'cod' || q.codOk);
+  if (q.errors.length || q.vErr || !eligible || method !== expectedMethod) {
+    toast(q.errors[0]?.[1] || (q.vErr && esc(q.vErr)) ||
+      L('Kiểm tra lại phương thức thanh toán (BR13–BR14).', 'Check the payment method (BR13–BR14).'), 'err');
+    location.hash = 'checkout';
+    return;
+  }
+  const prices = Object.fromEntries(MENU.map(dish => [dish.k, price(dish.k)]));
+  const snap = { clock: ST.clock, rain: ST.rain, load: q.load, prices, addr: { ...ST.addr },
+    hub: ST.hub, voucher: q.code, voucherTerms: q.code ? { ...VOUCHERS[q.code] } : null };
+  ST.order = { id: ST.tourist ? 'SB-043' : 'SB-042', status: 'Placed', method,
+    cart: { ...ST.cart }, snap, total: q.total, paid: method === 'cod' ? 0 : q.total,
+    history: [['Placed', ST.clock]], progress: 0 };
+  ST.editDraft = null;
+  save();
+  location.hash = 'track';
+}
 
 /* ---------------- scenario presets (deterministic screens for review / screenshots) ---------------- */
 const PRESET = {
@@ -1033,12 +1102,23 @@ function doAct(a) {
     case 'dec': ST.cart[v] = Math.max(0, (ST.cart[v] || 0) - 1); if (!ST.cart[v]) delete ST.cart[v]; break;
     case 'einc': ST.editDraft[v] = Math.min(20, (ST.editDraft[v] || 0) + 1); break;
     case 'edec': ST.editDraft[v] = Math.max(0, (ST.editDraft[v] || 0) - 1); break;
-    case 'saveEdit': { const o = ST.order; const q = quote(ST.editDraft, { clock: o.snap.clock, rain: o.snap.rain, load: o.snap.load, prices: o.snap.prices, addr: o.snap.addr, hub: o.snap.hub, voucher: '' }); const diff = q.total - o.paid; o.cart = Object.fromEntries(Object.entries(ST.editDraft).filter(([, n]) => n > 0)); o.total = q.total; o.paid = q.total; ST.editDraft = null;
-      toast(diff >= 0 ? L(`Đã lưu · thu thêm ${money(diff)}`, `Saved · charged extra ${money(diff)}`) : L(`Đã lưu · hoàn ${money(-diff)}`, `Saved · refunded ${money(-diff)}`)); save(); location.hash = 'track'; return; }
+    case 'placeOrder': placeOrder(v); return;
+    case 'saveEdit': {
+      const o = ST.order;
+      if (o?.status !== 'Placed' || !ST.editDraft) return;
+      const q = orderQuote(o, ST.editDraft), error = editError(o, q);
+      if (error) { toast(error, 'err'); return; }
+      o.cart = Object.fromEntries(q.lines.map(line => [line.k, line.q]));
+      o.total = q.total;
+      if (o.method !== 'cod') o.paid = q.total;
+      ST.editDraft = null;
+      toast(L('Đã lưu thay đổi.', 'Changes saved.'));
+      save(); location.hash = 'track'; return;
+    }
     case 'cat': ST.cat = v; break;
     case 'hub': ST.hub = v; if (location.hash !== '#home' && location.hash !== '#checkout') { save(); location.hash = 'home'; return; } break;
-    case 'method': ST.method = v; break;
-    case 'applyVoucher': ST.voucher = (ST.voucherDraft || '').trim().toUpperCase(); { const q = quote(); if (q.V) toast(L(`Đã áp dụng ${q.code}`, `${q.code} applied`)); else if (q.vErr) toast(q.vErr, 'err'); } break;
+    case 'method': if (paymentMethods(ST.tourist).includes(v) && (v !== 'cod' || quote().codOk)) ST.method = v; break;
+    case 'applyVoucher': ST.voucher = (ST.voucherDraft || '').trim().toUpperCase(); { const q = quote(); if (q.V) toast(L(`Đã áp dụng ${q.code}`, `${q.code} applied`)); else if (q.vErr) toast(esc(q.vErr), 'err'); } break;
     case 'place': ST.addr = PLACES.find(p => p.id === v); break;
     case 'pick': { const rows = document.getElementById('addrsug')._rows; ST.addr = rows[+v]; break; }
     case 'locate': if (!navigator.geolocation) { toast(L('Trình duyệt không hỗ trợ định vị.', 'Geolocation is not supported.'), 'err'); return; }
@@ -1051,16 +1131,41 @@ function doAct(a) {
     case 'advance': { const o = ST.order; const nx = ALLOWED[o.status].find(s => s !== 'Cancelled' && s !== 'Failed'); if (nx) transition(nx); return; }
     case 'bad': transition(badTarget(ST.order.status)); return;
     case 'doCancel': ST.order.status !== 'Cancelled' && transition('Cancelled'); location.hash = 'track'; return;
-    case 'saveCap': ST.caps.bt = Number(ST.capDraft); toast(L(`Đã lưu sức chứa ${ST.capDraft} suất · tải ${Math.round(loadOf('bt') * 100)}%`, `Capacity saved: ${ST.capDraft} slots · load ${Math.round(loadOf('bt') * 100)}%`)); break;
+    case 'saveCap': {
+      const capacity = Number(ST.capDraft);
+      if (!/^\d+$/.test(String(ST.capDraft).trim()) || !Number.isSafeInteger(capacity) || capacity < 1) return;
+      ST.caps.bt = capacity;
+      toast(L(`Đã lưu sức chứa ${capacity} suất · tải ${Math.round(loadOf('bt') * 100)}%`, `Capacity saved: ${capacity} slots · load ${Math.round(loadOf('bt') * 100)}%`));
+      break;
+    }
     case 'resetCap': ST.capDraft = String(capOf('bt')); break;
-    case 'savePrice': ST.prices.trada = Number(ST.priceDraft); toast(L(`Giá mới ${money(ST.prices.trada)} áp dụng cho giỏ mới`, `New price ${money(ST.prices.trada)} applies to new baskets`)); save(); location.hash = 'catalog'; return;
+    case 'savePrice': {
+      const nextPrice = Number(ST.priceDraft);
+      if (!Number.isSafeInteger(nextPrice) || nextPrice < 1 || nextPrice % 1000 !== 0) return;
+      ST.prices.trada = nextPrice;
+      toast(L(`Giá mới ${money(nextPrice)} áp dụng cho giỏ mới`, `New price ${money(nextPrice)} applies to new baskets`));
+      save(); location.hash = 'catalog'; return;
+    }
     case 'clearq': ST.q = ''; ST.cat = 'all'; break;
     case 'notify': toast(L('Sẽ báo khi Tân Định nhận đơn trở lại.', 'We will notify you when Tân Định reopens.')); return;
-    case 'kconfirm': case 'kready': case 'sdeliver': toast(L('Đã cập nhật trạng thái (ghi StateHistory).', 'Status updated (StateHistory written).')); return;
+    case 'kconfirm': case 'kready': toast(L('Đã cập nhật trạng thái (ghi StateHistory).', 'Status updated (StateHistory written).')); return;
     case 'kreject': toast(L('Đã từ chối · hoàn tiền nếu đã thu online.', 'Rejected · online payment refunded.'), 'err'); return;
-    case 'sfail': toast(L('Đơn chuyển Failed · hoàn tiền trả trước (A-02).', 'Order set to Failed · prepaid amount refunded (A-02).'), 'err'); return;
+    case 'sdeliver':
+    case 'sfail': {
+      const o = ST.order;
+      const collected = Boolean(document.getElementById('cash-collected')?.checked);
+      if (k === 'sdeliver' && (!o || o.method === 'cod') && !collected) {
+        toast(L('Xác nhận đã thu tiền (BR14).', 'Confirm cash collection (BR14).'), 'err'); return;
+      }
+      if (o?.status !== 'Out for Delivery') {
+        toast(L('Đây là màn hình mẫu. Mở từ đơn đang giao để cập nhật.', 'Sample screen. Open from an active delivery to update the order.'));
+        return;
+      }
+      if (transition(k === 'sdeliver' ? 'Delivered' : 'Failed', { cashCollected: collected })) location.hash = 'track';
+      return;
+    }
     case 'cmdk': openCmdk(); return;
-    case 'reset': { const keep = { caps: ST.caps }; ST = DEFAULTS(); toast(L('Đã đặt lại dữ liệu demo.', 'Demo data reset.')); break; }
+    case 'reset': { ST = DEFAULTS(); toast(L('Đã đặt lại dữ liệu demo.', 'Demo data reset.')); break; }
     default: return;
   }
   save(); render(true);
@@ -1074,13 +1179,17 @@ const SCREENS = [['home', 'Customer · Hub menu'], ['address', 'Customer · Addr
 let lastId = null;
 function render(keepScroll) {
   const id = (location.hash || '#home').slice(1).split('?')[0];
+  if (lastId === 'edit' && id !== 'edit') ST.editDraft = null;
   if (lastId !== id) { const c = document.getElementById('cmdk'); if (c) c.classList.remove('open'); const dp = document.getElementById('demo-panel'); if (dp) dp.classList.remove('open'); }
   if (PRESET[id] && (SHOT || lastId !== id)) { if (SHOT) ST = Object.assign(DEFAULTS(), {}); PRESET[id](); }
   else if (SHOT && lastId !== id) { ST = DEFAULTS(); if (id === 'tourist' || id === 'paypal') { ST.tourist = true; ST.addr = PLACES[2]; ST.method = 'paypal'; } }
   if (id === 'hubs' && lastId !== 'hubs' && !keepScroll && !SHOT) ST.capDraft = ST.capDraft ?? '0';
   const f = S[ALIAS[id] || id] || S.home;
   const y = window.scrollY; const focusBind = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.bind; const caret = focusBind ? document.activeElement.selectionStart : null;
+  const dialogScroll = keepScroll ? document.querySelector('.modal .bd')?.scrollTop : 0;
   document.getElementById('app').innerHTML = f();
+  const dialogBody = document.querySelector('.modal .bd');
+  if (dialogBody && dialogScroll) dialogBody.scrollTop = dialogScroll;
   const sel = document.getElementById('scr'); if (sel) sel.value = id;
   if (keepScroll) window.scrollTo(0, y); else if (lastId !== id) window.scrollTo(0, 0);
   if (focusBind) { const el = document.querySelector(`[data-bind="${focusBind}"]`); if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
@@ -1104,7 +1213,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); return; }
   const c = document.getElementById('cmdk');
   if (c.classList.contains('open')) { const list = document.querySelector('#cmdk .list')._list || [];
-    if (e.key === 'Escape') c.classList.remove('open'); else if (e.key === 'ArrowDown') { cmdSel = (cmdSel + 1) % list.length; drawCmdk(c.querySelector('input').value); } else if (e.key === 'ArrowUp') { cmdSel = (cmdSel - 1 + list.length) % list.length; drawCmdk(c.querySelector('input').value); } else if (e.key === 'Enter' && list[cmdSel]) runCmd(list[cmdSel][0]); return; }
+    if (e.key === 'Escape') c.classList.remove('open'); else if (list.length && e.key === 'ArrowDown') { cmdSel = (cmdSel + 1) % list.length; drawCmdk(c.querySelector('input').value); } else if (list.length && e.key === 'ArrowUp') { cmdSel = (cmdSel - 1 + list.length) % list.length; drawCmdk(c.querySelector('input').value); } else if (e.key === 'Enter' && list[cmdSel]) runCmd(list[cmdSel][0]); return; }
   if (e.key === 'Escape' && document.querySelector('.scrim')) { location.hash = (location.hash.includes('catalog') ? 'catalog' : 'track'); }
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.bind === 'voucherDraft') doAct('applyVoucher');
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-act="lang"]')) { e.preventDefault(); doAct('lang'); }

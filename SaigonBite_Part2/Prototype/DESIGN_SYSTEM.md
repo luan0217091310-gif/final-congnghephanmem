@@ -2,6 +2,12 @@
 
 Prototype nguồn: `Prototype/Demo.html`. Plugin `Prototype/Figma/manifest.json` tự tạo đầy đủ các style và component dưới đây trong trang **0 · Design System** của Figma.
 
+## Cập nhật prototype trong Figma
+
+Trong Figma Desktop, mở file SaigonBite có quyền chỉnh sửa và import manifest `Figma_v3/manifest.json` qua **Plugins → Development → Import plugin from manifest**. Chạy **SaigonBite · Update design and prototype**. Plugin cập nhật trang **2 · Prototype** của file v3, giữ các frame trùng khớp và thêm các màn nghiệp vụ còn thiếu. Trong file trống, plugin dựng cả ba trang.
+
+Mở **2 · Prototype → Present**. Màn **Choose a demo** dẫn tới đặt đơn, quản trị, bếp, shipper, mobile, dark mode và **Requirements map**. Trong màn chọn địa chỉ, **Quick picks** minh họa các trường hợp trong và ngoài vùng giao. Bản HTML hỗ trợ tìm kiếm tự do và kéo ghim. Thanh toán và mã xác minh trên Figma dùng dữ liệu mô phỏng.
+
 ## 1. Lưới (Bootstrap 5)
 | Thiết bị | Cột | Lề | Gutter | Container |
 |---|---|---|---|---|
