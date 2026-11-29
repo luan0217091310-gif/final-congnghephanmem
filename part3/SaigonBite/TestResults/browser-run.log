@@ -1,0 +1,21 @@
+test_admin_hub_pin_and_own_profile (__main__.BrowserWorkflows.test_admin_hub_pin_and_own_profile) ... ok
+test_bilingual_responsive_core_pages (__main__.BrowserWorkflows.test_bilingual_responsive_core_pages) ... ok
+test_catalog_presentation_is_customer_visible (__main__.BrowserWorkflows.test_catalog_presentation_is_customer_visible) ... ok
+test_catalog_rename_keeps_presentation_fields (__main__.BrowserWorkflows.test_catalog_rename_keeps_presentation_fields) ... ok
+test_checkout_retry_kitchen_shipper_and_reports (__main__.BrowserWorkflows.test_checkout_retry_kitchen_shipper_and_reports) ... ok
+test_dashboard_filters_date_and_hub (__main__.BrowserWorkflows.test_dashboard_filters_date_and_hub) ... ok
+test_edit_reports_discontinued_dish (__main__.BrowserWorkflows.test_edit_reports_discontinued_dish) ... ok
+test_figma_menu_basket_checkout_and_map (__main__.BrowserWorkflows.test_figma_menu_basket_checkout_and_map) ... ok
+test_kitchen_refresh_preserves_rejection_draft (__main__.BrowserWorkflows.test_kitchen_refresh_preserves_rejection_draft) ... ok
+test_landing_page_for_visitors (__main__.BrowserWorkflows.test_landing_page_for_visitors) ... ok
+test_local_registration_profile_and_session_revocation (__main__.BrowserWorkflows.test_local_registration_profile_and_session_revocation) ... ok
+test_mobile_navigation_by_role (__main__.BrowserWorkflows.test_mobile_navigation_by_role) ... ok
+test_only_admin_switches_heavy_rain (__main__.BrowserWorkflows.test_only_admin_switches_heavy_rain) ... ok
+test_order_and_kitchen_keep_catalog_name_at_sale (__main__.BrowserWorkflows.test_order_and_kitchen_keep_catalog_name_at_sale) ... ok
+test_tourist_registration_populates_checkout_and_uses_tourist_methods (__main__.BrowserWorkflows.test_tourist_registration_populates_checkout_and_uses_tourist_methods) ... ok
+test_utilization_csv_matches_selected_period (__main__.BrowserWorkflows.test_utilization_csv_matches_selected_period) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 54.278s
+
+OK

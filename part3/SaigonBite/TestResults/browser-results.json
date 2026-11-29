@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-29",
+  "results": [
+    {
+      "id": "T-231",
+      "name": "test_admin_hub_pin_and_own_profile",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-217",
+      "name": "test_bilingual_responsive_core_pages",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-233",
+      "name": "test_catalog_presentation_is_customer_visible",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-234",
+      "name": "test_catalog_rename_keeps_presentation_fields",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-220",
+      "name": "test_checkout_retry_kitchen_shipper_and_reports",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-221",
+      "name": "test_dashboard_filters_date_and_hub",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-229",
+      "name": "test_edit_reports_discontinued_dish",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-226",
+      "name": "test_figma_menu_basket_checkout_and_map",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-236",
+      "name": "test_kitchen_refresh_preserves_rejection_draft",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-244",
+      "name": "test_landing_page_for_visitors",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-218",
+      "name": "test_local_registration_profile_and_session_revocation",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-230",
+      "name": "test_mobile_navigation_by_role",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-239",
+      "name": "test_only_admin_switches_heavy_rain",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-235",
+      "name": "test_order_and_kitchen_keep_catalog_name_at_sale",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-219",
+      "name": "test_tourist_registration_populates_checkout_and_uses_tourist_methods",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-228",
+      "name": "test_utilization_csv_matches_selected_period",
+      "outcome": "Passed"
+    }
+  ]
+}

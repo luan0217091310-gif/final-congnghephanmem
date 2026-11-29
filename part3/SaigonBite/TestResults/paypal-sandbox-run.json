@@ -1,0 +1,18 @@
+{
+    "environment":  "PayPal Sandbox",
+    "providerHost":  "api-m.sandbox.paypal.com",
+    "localOrderId":  5,
+    "paypalOrderEnd":  "71101T",
+    "orderTotalVnd":  134000.00,
+    "lockedVndPerUsd":  25420.000000,
+    "chargedUsd":  5.27,
+    "refundedUsd":  5.27,
+    "captureReceiptEnd":  "45574L",
+    "refundReceiptEnd":  "63814M",
+    "captureUtc":  "2026-11-29T05:11:26.183Z",
+    "refundUtc":  "2026-11-29T05:12:07.798Z",
+    "refundedOriginalCharge":  true,
+    "successfulChargeRecords":  1,
+    "successfulRefundRecords":  1,
+    "finalOrderStatus":  "Cancelled"
+}
