@@ -20,7 +20,9 @@ LOCAL SETUP
    docs/schema.sql is the idempotent schema script for a manual setup.
 
 DEMO
-Use the password shown in the source README for seeded accounts.
+Password for every seeded account: Passw0rd!  (demo data only; it is the same on the
+Azure site and in a local run). Sign in with the name below, or with the phone or
+passport number where one is given.
 Local Customer or 0912345678   Browse, place, edit, cancel and track orders.
 Foreign Tourist or P1234567   Hotel delivery and tourist payment methods.
 Kitchen D1                    Confirm, prepare, mark ready or reject a Placed order.
@@ -35,10 +37,10 @@ Registration uses simulated SMS or email codes shown during verification.
 EVIDENCE
 TeamG2_Final_Report.pdf is the consolidated, bookmarked report in the order of the
 course report template: cover and abstract, intellectual property, contents,
-corrections to the submitted Parts 1 and 2, Part 1, Part 2, Part 3, conclusions,
-references and Appendices A (contribution statement), B (Generative AI usage log)
-and C (full-size diagrams). Parts 1 and 2 are the submitted versions without their
-covers.
+corrections to the submitted Parts 1 and 2, Part 1, Part 2, Part 3, Lessons
+Learnt, conclusions, references and Appendices A (contribution statement), B
+(Generative AI usage log) and C (full-size diagrams). Parts 1 and 2 are the
+submitted versions without their covers.
 TeamG2_Part3_Report.pdf is the Part 3 section on its own (3.1 to 3.6). Source and
 execution logs are inside the backup ZIP. TeamG2_Part3_Contribution_Statement.pdf is
 the contribution statement (one member has confirmed it by typing their signature;
@@ -51,4 +53,6 @@ and shipper status changes, customer tracking, the dashboard and both reports.
 NOT INCLUDED
 No instructor-issued Change Request had been received and no written Tier 4 approval
 exists; the report says so where it matters. The Azure site was checked by hand (pages and sign-in);
-the automated test suites ran on the local build.
+the automated test suites ran on the local build. The Lessons Learnt section holds only
+reflections that members wrote themselves. The Feedback Log of the report template is
+not included.
