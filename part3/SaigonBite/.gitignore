@@ -1,0 +1,18 @@
+bin/
+obj/
+.vs/
+*.user
+# Raw test output is not kept, but the evidence files cited by the Part 3 report are.
+TestResults/*
+!TestResults/results.trx
+!TestResults/dotnet-run.log
+!TestResults/browser-run.log
+!TestResults/browser-results.json
+!TestResults/test-evidence.png
+!TestResults/report-r1.png
+!TestResults/report-r2.png
+!TestResults/paypal-sandbox-run.json
+!TestResults/paypal-sandbox-capture.png
+!TestResults/paypal-sandbox-refund.png
+*.suo
+appsettings.Local.json
