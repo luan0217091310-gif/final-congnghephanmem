@@ -5,6 +5,11 @@
     <ProjectReference Include="..\SaigonBite.Data\SaigonBite.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- local secrets (SMTP app password): never copied to the build output or to a publish folder -->
+    <Content Update="appsettings.Local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>

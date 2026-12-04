@@ -1122,3 +1122,56 @@ GO
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204094803_PasswordResetChallenges'
+)
+BEGIN
+    CREATE TABLE [PasswordResetChallenges] (
+        [ChallengeId] uniqueidentifier NOT NULL,
+        [UserId] int NOT NULL,
+        [CodeHash] nvarchar(255) NOT NULL,
+        [CreatedAt] datetimeoffset NOT NULL,
+        [ExpiresAt] datetimeoffset NOT NULL,
+        [AttemptsRemaining] int NOT NULL,
+        CONSTRAINT [PK_PasswordResetChallenges] PRIMARY KEY ([ChallengeId]),
+        CONSTRAINT [CK_PasswordReset_Attempts] CHECK ([AttemptsRemaining] BETWEEN 0 AND 5),
+        CONSTRAINT [FK_PasswordResetChallenges_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([UserId]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204094803_PasswordResetChallenges'
+)
+BEGIN
+    CREATE INDEX [IX_PasswordResetChallenges_ExpiresAt] ON [PasswordResetChallenges] ([ExpiresAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204094803_PasswordResetChallenges'
+)
+BEGIN
+    CREATE INDEX [IX_PasswordResetChallenges_UserId] ON [PasswordResetChallenges] ([UserId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261204094803_PasswordResetChallenges'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261204094803_PasswordResetChallenges', N'8.0.34');
+END;
+GO
+
+COMMIT;
+GO
+

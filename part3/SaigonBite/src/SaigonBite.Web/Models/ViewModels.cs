@@ -73,6 +73,8 @@ public class VoucherListViewModel
 
 public sealed record UtilizationViewModel(string From, string To, HubUtilizationReport? Report = null);
 
+public sealed record DeliveryReportViewModel(string From, string To, int Target, DeliveryPerformanceReport? Report = null);
+
 public class RevenueViewModel
 {
     /// <summary>yyyy-MM-dd in Vietnam time (the value format of an HTML date input).</summary>

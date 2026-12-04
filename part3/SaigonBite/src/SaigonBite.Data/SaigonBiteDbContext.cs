@@ -14,6 +14,7 @@ public class SaigonBiteDbContext : DbContext
     public DbSet<LocalProfile> LocalProfiles => Set<LocalProfile>();
     public DbSet<TouristProfile> TouristProfiles => Set<TouristProfile>();
     public DbSet<RegistrationChallenge> RegistrationChallenges => Set<RegistrationChallenge>();
+    public DbSet<PasswordResetChallenge> PasswordResetChallenges => Set<PasswordResetChallenge>();
     public DbSet<StaffHubAssignment> StaffHubAssignments => Set<StaffHubAssignment>();
     public DbSet<Hub> Hubs => Set<Hub>();
     public DbSet<Brand> Brands => Set<Brand>();
@@ -73,6 +74,15 @@ public class SaigonBiteDbContext : DbContext
             e.HasKey(x => x.ChallengeId);
             e.Property(x => x.CodeHash).HasMaxLength(255);
             e.HasIndex(x => x.ExpiresAt);
+        });
+        m.Entity<PasswordResetChallenge>(e =>
+        {
+            e.HasKey(x => x.ChallengeId);
+            e.Property(x => x.CodeHash).HasMaxLength(255).IsRequired();
+            e.HasIndex(x => x.ExpiresAt);
+            e.HasIndex(x => x.UserId);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("CK_PasswordReset_Attempts", "[AttemptsRemaining] BETWEEN 0 AND 5"));
         });
         m.Entity<StaffHubAssignment>(e =>
         {

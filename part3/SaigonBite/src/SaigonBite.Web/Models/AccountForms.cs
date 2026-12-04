@@ -36,4 +36,24 @@ public sealed class VerificationForm
     public string? Code { get; set; }
     [BindNever] public string? SimulatedCode { get; set; }
     [BindNever] public bool Tourist { get; set; }
+    /// <summary>The masked address that received the code by email, for example "l***n@gmail.com".</summary>
+    [BindNever] public string? SentTo { get; set; }
+    [BindNever] public bool EmailFailed { get; set; }
+}
+
+public sealed class ForgotPasswordForm
+{
+    public AccountSignIn? AccountType { get; set; } = AccountSignIn.Local;
+    /// <summary>Mobile number for a local customer; passport number or email for a tourist.</summary>
+    public string? Login { get; set; }
+}
+
+public sealed class ResetPasswordForm
+{
+    public string? Code { get; set; }
+    public string? Password { get; set; }
+    public string? ConfirmPassword { get; set; }
+    [BindNever] public string? SimulatedCode { get; set; }
+    [BindNever] public bool Tourist { get; set; }
+    [BindNever] public bool EmailFailed { get; set; }
 }
