@@ -12,7 +12,6 @@ A total of 1 test files matched the specified pattern.
 WARNING: Overwriting results file: F:\Hoc_tap\software engineering\524H0050_final\part3\SaigonBite\TestResults\results.trx
 Results File: F:\Hoc_tap\software engineering\524H0050_final\part3\SaigonBite\TestResults\results.trx
 
-Passed!  - Failed:     0, Passed:   400, Skipped:     0, Total:   400, Duration: 12 s - SaigonBite.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   424, Skipped:     0, Total:   424, Duration: 10 s - SaigonBite.Tests.dll (net8.0)
 
 Workload updates are available. Run `dotnet workload list` for more information.
-EXIT 0

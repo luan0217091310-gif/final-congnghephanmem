@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-30",
+  "date": "2026-12-07",
   "results": [
     {
       "id": "T-231",
@@ -32,6 +32,11 @@
       "outcome": "Passed"
     },
     {
+      "id": "T-256",
+      "name": "test_delivery_report_and_csv",
+      "outcome": "Passed"
+    },
+    {
       "id": "T-229",
       "name": "test_edit_reports_discontinued_dish",
       "outcome": "Passed"
@@ -39,6 +44,11 @@
     {
       "id": "T-226",
       "name": "test_figma_menu_basket_checkout_and_map",
+      "outcome": "Passed"
+    },
+    {
+      "id": "T-255",
+      "name": "test_forgot_password_with_simulated_sms_code",
       "outcome": "Passed"
     },
     {

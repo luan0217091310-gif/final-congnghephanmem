@@ -4,8 +4,10 @@ test_catalog_presentation_is_customer_visible (__main__.BrowserWorkflows.test_ca
 test_catalog_rename_keeps_presentation_fields (__main__.BrowserWorkflows.test_catalog_rename_keeps_presentation_fields) ... ok
 test_checkout_retry_kitchen_shipper_and_reports (__main__.BrowserWorkflows.test_checkout_retry_kitchen_shipper_and_reports) ... ok
 test_dashboard_filters_date_and_hub (__main__.BrowserWorkflows.test_dashboard_filters_date_and_hub) ... ok
+test_delivery_report_and_csv (__main__.BrowserWorkflows.test_delivery_report_and_csv) ... ok
 test_edit_reports_discontinued_dish (__main__.BrowserWorkflows.test_edit_reports_discontinued_dish) ... ok
 test_figma_menu_basket_checkout_and_map (__main__.BrowserWorkflows.test_figma_menu_basket_checkout_and_map) ... ok
+test_forgot_password_with_simulated_sms_code (__main__.BrowserWorkflows.test_forgot_password_with_simulated_sms_code) ... ok
 test_kitchen_refresh_preserves_rejection_draft (__main__.BrowserWorkflows.test_kitchen_refresh_preserves_rejection_draft) ... ok
 test_landing_page_for_visitors (__main__.BrowserWorkflows.test_landing_page_for_visitors) ... ok
 test_local_registration_profile_and_session_revocation (__main__.BrowserWorkflows.test_local_registration_profile_and_session_revocation) ... ok
@@ -16,6 +18,6 @@ test_tourist_registration_populates_checkout_and_uses_tourist_methods (__main__.
 test_utilization_csv_matches_selected_period (__main__.BrowserWorkflows.test_utilization_csv_matches_selected_period) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 93.575s
+Ran 18 tests in 57.919s
 
 OK
