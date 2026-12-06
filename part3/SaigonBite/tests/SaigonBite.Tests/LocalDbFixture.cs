@@ -16,6 +16,14 @@ public sealed class LocalDbFixture : IAsyncLifetime
 
     public LocalDbFixture()
     {
+        // SAIGONBITE_TEST_CONNECTION: a full connection string without a database, for SQL authentication (Docker, CI),
+        // e.g. "Server=localhost,1433;User Id=sa;Password=...;TrustServerCertificate=True".
+        var baseConnection = Environment.GetEnvironmentVariable("SAIGONBITE_TEST_CONNECTION");
+        if (!string.IsNullOrWhiteSpace(baseConnection))
+        {
+            _connection = $"{baseConnection.TrimEnd(';')};Database={_database};MultipleActiveResultSets=true";
+            return;
+        }
         var server = Environment.GetEnvironmentVariable("SAIGONBITE_TEST_SERVER") ?? @"(localdb)\MSSQLLocalDB";
         _connection = $"Server={server};Database={_database};Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true";
     }

@@ -51,6 +51,21 @@ public class RegistrationChallenge
     public int AttemptsRemaining { get; set; }
 }
 
+/// <summary>
+/// A pending "forgot password" request for a customer account. Like a registration challenge it stores only the hash of the
+/// six-digit code, expires after ten minutes and allows five attempts.
+/// </summary>
+public class PasswordResetChallenge
+{
+    public Guid ChallengeId { get; set; }
+    public int UserId { get; set; }
+    public string CodeHash { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public int AttemptsRemaining { get; set; }
+    public AppUser User { get; set; } = null!;
+}
+
 public class StaffHubAssignment
 {
     public int UserId { get; set; }

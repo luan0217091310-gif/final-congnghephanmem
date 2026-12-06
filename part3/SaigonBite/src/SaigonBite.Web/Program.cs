@@ -1,14 +1,25 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration.Json;
 using SaigonBite.Core.Payments;
 using SaigonBite.Core.Pricing;
 using SaigonBite.Data;
+using SaigonBite.Data.Email;
 using SaigonBite.Data.Payments;
 using SaigonBite.Data.Services;
 using SaigonBite.Web.Localization;
 using SaigonBite.Web.Authentication;
+using SaigonBite.Web.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// appsettings.Local.json holds local secrets such as the SMTP app password. It is git-ignored and never published; it is read
+// after the appsettings files and before environment variables, so Azure application settings still take precedence.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false);
+var configSources = builder.Configuration.Sources;
+var localSource = configSources[^1];
+configSources.RemoveAt(configSources.Count - 1);
+configSources.Insert(configSources.ToList().FindLastIndex(source => source is JsonConfigurationSource) + 1, localSource);
 
 // ---- database: connection string from environment, then appsettings; never hard-coded secrets ----
 var connection = Environment.GetEnvironmentVariable("SAIGONBITE_CONNECTION")
@@ -61,6 +72,25 @@ builder.Services.AddScoped<PayPalCheckoutService>();
 builder.Services.AddScoped<OrderCancellationService>();
 builder.Services.AddScoped<KitchenService>();
 builder.Services.AddScoped<DeliveryService>();
+builder.Services.AddScoped<DeliveryPerformanceReportService>();
+
+// ---- email: SMTP when configured (Smtp__Enabled, Smtp__UserName, Smtp__Password); otherwise the simulated codes stay on screen ----
+var smtp = builder.Configuration.GetSection("Smtp").Get<SmtpSettings>() ?? new SmtpSettings();
+if (smtp.Enabled && smtp.IsComplete)
+{
+    builder.Services.AddSingleton(smtp);
+    builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+    if (smtp.OrderNotifications)
+    {
+        builder.Services.AddScoped(services => new OrderEmailDispatcher(services.GetRequiredService<SaigonBiteDbContext>(),
+            services.GetRequiredService<IEmailSender>(), services.GetRequiredService<TimeProvider>(), smtp));
+        builder.Services.AddHostedService<OrderEmailWorker>();
+    }
+}
+else
+{
+    builder.Services.AddSingleton<IEmailSender, DisabledEmailSender>();
+}
 
 // ---- web ----
 builder.Services.AddHttpContextAccessor();
@@ -84,6 +114,8 @@ builder.Services.AddScoped<AccountCookie>();
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+if (smtp.Enabled && !smtp.IsComplete)
+    app.Logger.LogWarning("Smtp:Enabled is true but Smtp:UserName, Smtp:Password or the sender address is missing. Email is off.");
 
 // ---- create / update the schema and load demo data (development and demo only) ----
 if (builder.Configuration.GetValue("Database:AutoMigrate", false))

@@ -1,0 +1,151 @@
+@using System.Globalization
+@model DeliveryReportViewModel
+@{
+    ViewData["Title"] = T["Nav.DeliveryReport"];
+    var culture = CultureInfo.GetCultureInfo(T.Language == "vi" ? "vi-VN" : "en-US");
+    string Minutes(double? value) => value is double minutes
+        ? string.Format(culture, T["Reports.Utilization.Minutes"], minutes) : T["Reports.Utilization.NoSample"];
+    string Rate(decimal? value) => value is decimal rate ? T.Percent(rate) : T["Reports.Utilization.NoSample"];
+    string Tone(decimal? rate) => rate is not decimal r ? "" : r >= 0.9m ? "bg-success" : r >= 0.7m ? "bg-warning" : "bg-danger";
+}
+<div class="sb-pagehead">
+    <div>
+        <h1 class="sb-title">@T["Nav.DeliveryReport"]</h1>
+        <p class="sb-lead">@T["Reports.Delivery.Lead"]</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Utilization" asp-route-from="@Model.From" asp-route-to="@Model.To">@T["Nav.UtilizationReport"]</a>
+</div>
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-6 col-md-3">
+        <label for="from" class="form-label small mb-1">@T["Reports.From"]</label>
+        <input id="from" name="from" type="date" value="@Model.From" class="form-control" required />
+        @Html.ValidationMessage("From", new { @class = "field-error d-block" })
+    </div>
+    <div class="col-6 col-md-3">
+        <label for="to" class="form-label small mb-1">@T["Reports.To"]</label>
+        <input id="to" name="to" type="date" value="@Model.To" class="form-control" required />
+        @Html.ValidationMessage("To", new { @class = "field-error d-block" })
+    </div>
+    <div class="col-6 col-md-2">
+        <label for="target" class="form-label small mb-1">@T["Reports.Delivery.Target"]</label>
+        <input id="target" name="target" type="number" min="10" max="180" step="1" value="@Model.Target" class="form-control" required />
+        @Html.ValidationMessage("Target", new { @class = "field-error d-block" })
+    </div>
+    <div class="col-6 col-md-2">
+        <button type="submit" class="btn btn-primary w-100">@T["Reports.Show"]</button>
+    </div>
+    @if (Model.Report is not null)
+    {
+        <div class="col-12 col-md-2">
+            <a class="btn btn-outline-secondary w-100" asp-action="DeliveryCsv" asp-route-from="@Model.From" asp-route-to="@Model.To"
+               asp-route-target="@Model.Target">@T["Reports.ExportCsv"]</a>
+        </div>
+    }
+</form>
+
+@if (Model.Report is { } report)
+{
+    var total = report.Total;
+    @if (total.Completed == 0)
+    {
+        <p role="status" class="text-muted">@T["Reports.Delivery.Empty"]</p>
+    }
+    <dl class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="sb-panel sb-panel__body h-100">
+                <dt class="text-muted">@T["Reports.Delivery.OnTimeRate"]</dt>
+                <dd class="h3 mb-0 mt-1" data-r3-ontime>@Rate(total.OnTimeRate)</dd>
+                <small class="text-muted">@string.Format(T["Reports.Delivery.OnTimeOf"], total.OnTime, total.Delivered, report.TargetMinutes)</small>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="sb-panel sb-panel__body h-100">
+                <dt class="text-muted">@T["Reports.Delivery.Delivered"]</dt>
+                <dd class="h3 mb-0 mt-1" data-r3-delivered>@total.Delivered</dd>
+                <small class="text-muted">@T["Reports.Delivery.Late"] · @total.Late</small>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="sb-panel sb-panel__body h-100">
+                <dt class="text-muted">@T["Reports.Delivery.FailureRate"]</dt>
+                <dd class="h3 mb-0 mt-1" data-r3-failed>@Rate(total.FailureRate)</dd>
+                <small class="text-muted">@T["Reports.Delivery.Failed"] · @total.Failed</small>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="sb-panel sb-panel__body h-100">
+                <dt class="text-muted">@T["Reports.Delivery.AverageTotal"]</dt>
+                <dd class="h3 mb-0 mt-1">@Minutes(total.AverageDeliveryMinutes)</dd>
+                <small class="text-muted">@T["Reports.Delivery.AverageRide"] · @Minutes(total.AverageRideMinutes)</small>
+            </div>
+        </div>
+    </dl>
+
+    foreach (var (heading, label, rows) in new[]
+    {
+        (T["Reports.Delivery.Hubs"], T["Dashboard.Hub"], report.Hubs),
+        (T["Reports.Delivery.Shippers"], T["Reports.Delivery.Shipper"], report.Shippers)
+    })
+    {
+        <h2 class="h5 mt-4 mb-3">@heading</h2>
+        <div class="sb-panel table-responsive d-none d-lg-block">
+            <table class="table mb-0 align-middle">
+                <thead><tr>
+                    <th scope="col">@label</th>
+                    <th scope="col" class="text-end">@T["Reports.Delivery.Delivered"]</th>
+                    <th scope="col" class="text-end">@T["Reports.Delivery.OnTime"]</th>
+                    <th scope="col">@T["Reports.Delivery.OnTimeRate"]</th>
+                    <th scope="col" class="text-end">@T["Reports.Delivery.Failed"]</th>
+                    <th scope="col" class="text-end">@T["Reports.Delivery.AverageTotal"]</th>
+                    <th scope="col" class="text-end">@T["Reports.Delivery.AverageRide"]</th>
+                </tr></thead>
+                <tbody>
+                    @foreach (var row in rows)
+                    {
+                        var width = row.OnTimeRate is decimal r ? Math.Clamp(r * 100, 0m, 100m) : 0m;
+                        <tr>
+                            <th scope="row">@row.Name @if (!row.Active) { <small class="text-muted">@T["Reports.Utilization.Inactive"]</small> }</th>
+                            <td class="text-end">@row.Delivered</td>
+                            <td class="text-end">@row.OnTime</td>
+                            <td>
+                                <div class="sb-report-load">
+                                    <div class="progress" aria-hidden="true"><div class="progress-bar @Tone(row.OnTimeRate)"
+                                        style="width:@(width.ToString(CultureInfo.InvariantCulture))%"></div></div>
+                                    <span class="text-nowrap">@Rate(row.OnTimeRate)</span>
+                                </div>
+                            </td>
+                            <td class="text-end">@row.Failed</td>
+                            <td class="text-end">@Minutes(row.AverageDeliveryMinutes)</td>
+                            <td class="text-end">@Minutes(row.AverageRideMinutes)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="row g-3 d-lg-none">
+            @foreach (var row in rows)
+            {
+                <div class="col-12 col-md-6">
+                    <section class="sb-panel h-100">
+                        <div class="sb-panel__head">
+                            <h3 class="h6 mb-0">@row.Name</h3>
+                            @if (!row.Active) { <small>@T["Reports.Utilization.Inactive"]</small> }
+                        </div>
+                        <div class="sb-panel__body">
+                            <dl class="mb-0">
+                                <div class="d-flex justify-content-between gap-3"><dt>@T["Reports.Delivery.OnTimeRate"]</dt><dd>@Rate(row.OnTimeRate) (@row.OnTime/@row.Delivered)</dd></div>
+                                <div class="d-flex justify-content-between gap-3"><dt>@T["Reports.Delivery.Failed"]</dt><dd>@row.Failed</dd></div>
+                                <div class="d-flex justify-content-between gap-3"><dt>@T["Reports.Delivery.AverageTotal"]</dt><dd class="text-end">@Minutes(row.AverageDeliveryMinutes)</dd></div>
+                                <div class="d-flex justify-content-between gap-3"><dt>@T["Reports.Delivery.AverageRide"]</dt><dd class="text-end mb-0">@Minutes(row.AverageRideMinutes)</dd></div>
+                            </dl>
+                        </div>
+                    </section>
+                </div>
+            }
+        </div>
+    }
+    <details class="small text-muted mt-4">
+        <summary>@T["Reports.MethodLabel"]</summary>
+        <p class="mt-2 mb-0">@T["Reports.Delivery.Method"]</p>
+    </details>
+}

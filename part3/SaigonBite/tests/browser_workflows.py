@@ -35,6 +35,8 @@ TEST_IDS = {
     "test_kitchen_refresh_preserves_rejection_draft": "T-236",
     "test_only_admin_switches_heavy_rain": "T-239",
     "test_landing_page_for_visitors": "T-244",
+    "test_forgot_password_with_simulated_sms_code": "T-255",
+    "test_delivery_report_and_csv": "T-256",
 }
 if urlparse(BASE).hostname not in {"localhost", "127.0.0.1", "::1"}:
     raise ValueError("Run this suite against a local demo database.")
@@ -230,6 +232,8 @@ class BrowserWorkflows(unittest.TestCase):
             (customer, f"/Orders/Detail/{order_id}", "Order", "Đơn"),
             (admin, "/Reports/Revenue", "Revenue", "Doanh thu"),
             (admin, "/Reports/Utilization", "Hub utilization", "Công suất bếp"),
+            (admin, "/Reports/Delivery", "On-time delivery", "Giao hàng đúng giờ"),
+            (public, "/Account/ForgotPassword", "Reset your password", "Đặt lại mật khẩu"),
         ]
         for width in (360, 768, 1366):
             for page, route, english, vietnamese in scenes:
@@ -257,6 +261,70 @@ class BrowserWorkflows(unittest.TestCase):
         public.locator("#Password").fill(TEST_PASSWORD)
         self.submit(public, "/Account/Register")
         expect(public.locator('[data-valmsg-for="Phone"]')).to_contain_text("Nhập 10 chữ số")
+
+    def test_forgot_password_with_simulated_sms_code(self):
+        customer = self.page()
+        self.visit(customer, "/Account/Register")
+        phone = "05" + f"{secrets.randbelow(10**8):08d}"
+        customer.locator("#DisplayName").fill("QA reset " + phone[-6:])
+        customer.locator("#Phone").fill(phone)
+        customer.locator("#Password").fill(TEST_PASSWORD)
+        self.submit(customer, "/Account/Register")
+        self.verify(customer)
+
+        page = self.page()
+        self.visit(page, "/Account/Login")
+        page.get_by_role("link", name="Forgot password?").click()
+        expect(page).to_have_url(re.compile(r"/Account/ForgotPassword$"))
+        page.locator("#AccountType").select_option("Local")
+        page.locator("#Login").fill(phone)
+        self.submit(page, "/Account/ForgotPassword")
+        expect(page).to_have_url(re.compile(r"/Account/ResetPassword$"))
+        code = page.locator("main form strong").inner_text().strip()
+        self.assertRegex(code, r"^[0-9]{6}$")
+        renewed = "Renewed#2026"
+        page.locator("#Code").fill(code)
+        page.locator("#Password").fill(renewed)
+        page.locator("#ConfirmPassword").fill(renewed + "x")
+        self.submit(page, "/Account/ResetPassword")
+        expect(page.locator('[data-valmsg-for="ConfirmPassword"]')).to_contain_text("do not match")
+        page.locator("#Code").fill(code)
+        page.locator("#Password").fill(renewed)
+        page.locator("#ConfirmPassword").fill(renewed)
+        self.submit(page, "/Account/ResetPassword")
+        expect(page).to_have_url(re.compile(r"/Account/Login$"))
+        expect(page.get_by_role("alert")).to_contain_text("password has been changed")
+
+        # the old session ends and only the new password works
+        customer.goto(BASE + "/Account/Profile")
+        expect(customer).to_have_url(re.compile(r"/Account/Login"))
+        self.visit(page, "/Account/Login")
+        page.locator("#AccountType").select_option("Local")
+        page.locator("#UserName").fill(phone)
+        page.locator("#Password").fill(TEST_PASSWORD)
+        self.submit(page, "/Account/Login")
+        expect(page.locator("main")).to_contain_text("Wrong user name or password")
+        self.sign_in(page, phone, renewed, "Local")
+
+    def test_delivery_report_and_csv(self):
+        admin = self.page()
+        self.sign_in(admin, "admin")
+        expect(admin.locator('a[href="/Reports/Delivery"]').first).to_be_attached()
+        self.visit(admin, "/Reports/Delivery?from=2000-01-01&to=2000-01-02&target=45")
+        expect(admin.locator("main h1")).to_contain_text("On-time delivery")
+        expect(admin.locator("main")).to_contain_text("No order was delivered or failed")
+        hub_rows = admin.locator("main table").first.locator("tbody tr").count()
+        with admin.expect_download() as download:
+            admin.get_by_role("link", name="Export CSV").click()
+        self.assertEqual(download.value.suggested_filename, "R3-2000-01-01-2000-01-02.csv")
+        payload = download.value.path().read_bytes()
+        self.assertTrue(payload.startswith(b"\xef\xbb\xbf"))
+        rows = list(csv.reader(io.StringIO(payload.decode("utf-8-sig"))))
+        self.assertEqual(rows[3], ["On-time target (min)", "45"])
+        self.assertEqual(rows[5][:3], ["All hubs", "All hubs", "0"])
+        self.assertEqual(len([row for row in rows[6:] if row[0] == "Hub"]), hub_rows)
+        self.visit(admin, "/Reports/Delivery?from=2000-01-01&to=2000-01-02&target=9")
+        expect(admin.locator('[data-valmsg-for="Target"], .field-error').filter(has_text="10 to 180")).to_have_count(1)
 
     def test_dashboard_filters_date_and_hub(self):
         admin = self.page(360)

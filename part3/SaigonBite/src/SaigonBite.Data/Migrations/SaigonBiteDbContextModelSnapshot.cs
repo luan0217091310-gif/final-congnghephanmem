@@ -490,6 +490,41 @@ namespace SaigonBite.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SaigonBite.Core.Entities.PasswordResetChallenge", b =>
+                {
+                    b.Property<Guid>("ChallengeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AttemptsRemaining")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ChallengeId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PasswordResetChallenges", t =>
+                        {
+                            t.HasCheckConstraint("CK_PasswordReset_Attempts", "[AttemptsRemaining] BETWEEN 0 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("SaigonBite.Core.Entities.PaymentTransaction", b =>
                 {
                     b.Property<int>("TxnId")
@@ -922,6 +957,17 @@ namespace SaigonBite.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("SaigonBite.Core.Entities.PasswordResetChallenge", b =>
+                {
+                    b.HasOne("SaigonBite.Core.Entities.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SaigonBite.Core.Entities.PaymentTransaction", b =>

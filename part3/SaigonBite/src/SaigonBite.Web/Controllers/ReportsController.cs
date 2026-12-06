@@ -11,7 +11,8 @@ using SaigonBite.Web.Models;
 namespace SaigonBite.Web.Controllers;
 
 [Authorize(Roles = "Admin")]
-public class ReportsController(RevenueReportService revenue, HubUtilizationReportService utilization, ITextProvider text)
+public class ReportsController(RevenueReportService revenue, HubUtilizationReportService utilization,
+    DeliveryPerformanceReportService delivery, ITextProvider text)
     : AppController(text)
 {
     private const string DateFormat = "yyyy-MM-dd";
@@ -98,6 +99,62 @@ public class ReportsController(RevenueReportService revenue, HubUtilizationRepor
             (hub.CurrentLoad * 100).ToString("0.0'%'", CultureInfo.InvariantCulture), hub.QuietKitchenOrders)));
         return DownloadCsv(string.Join(CsvWriter.NewLine, rows) + CsvWriter.NewLine,
             FormattableString.Invariant($"R2-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv"));
+    }
+
+    /// <summary>R3 On-time Delivery (optional third report, Specification 2.F; assumption A-14).</summary>
+    public async Task<IActionResult> Delivery(string? from, string? to, int? target, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(PricingEngine.VietnamOffset).DateTime);
+        if (from is null && to is null)
+        {
+            from = today.AddDays(-29).ToString(DateFormat, CultureInfo.InvariantCulture);
+            to = today.ToString(DateFormat, CultureInfo.InvariantCulture);
+        }
+
+        var minutes = target ?? DeliveryPerformanceReportService.DefaultTargetMinutes;
+        var vm = new DeliveryReportViewModel(from ?? "", to ?? "", minutes);
+        var fromOk = TryParse(from, out var fromDate);
+        var toOk = TryParse(to, out var toDate);
+        if (!fromOk) ModelState.AddModelError("From", Text["Error.DateOnlyInvalid"]);
+        if (!toOk) ModelState.AddModelError("To", Text["Error.DateOnlyInvalid"]);
+        if (!fromOk || !toOk) return View(vm);
+
+        var result = await delivery.GetAsync(fromDate, toDate, minutes, ct);
+        if (!result.Success) AddErrors(result.Errors);
+        return View(vm with { Report = result.Value });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DeliveryCsv(string? from, string? to, int? target, CancellationToken ct)
+    {
+        if (!TryParse(from, out var fromDate) || !TryParse(to, out var toDate))
+            return RedirectToAction(nameof(Delivery));
+
+        var result = await delivery.GetAsync(fromDate, toDate, target ?? DeliveryPerformanceReportService.DefaultTargetMinutes, ct);
+        if (!result.Success) return RedirectToAction(nameof(Delivery), new { from, to, target });
+
+        var report = result.Value!;
+        object Minutes(double? value) => value is double m ? Math.Round((decimal)m, 1) : Text["Reports.Utilization.NoSample"];
+        object Rate(decimal? value) => value is decimal r ? (r * 100).ToString("0.0'%'", CultureInfo.InvariantCulture) : Text["Reports.Utilization.NoSample"];
+        string Row(string group, DeliveryPerformanceRow row) => CsvWriter.Row(group, row.Name, row.Delivered, row.OnTime, row.Late,
+            Rate(row.OnTimeRate), row.Failed, Rate(row.FailureRate), Minutes(row.AverageDeliveryMinutes), Minutes(row.AverageRideMinutes));
+
+        var rows = new List<string>
+        {
+            CsvWriter.Row(Text["Nav.DeliveryReport"]),
+            CsvWriter.Row(Text["Reports.From"], fromDate),
+            CsvWriter.Row(Text["Reports.To"], toDate),
+            CsvWriter.Row(Text["Reports.Delivery.Target"], report.TargetMinutes),
+            CsvWriter.Row(Text["Reports.Delivery.Group"], Text["Reports.Delivery.Name"], Text["Reports.Delivery.Delivered"],
+                Text["Reports.Delivery.OnTime"], Text["Reports.Delivery.Late"], Text["Reports.Delivery.OnTimeRate"],
+                Text["Reports.Delivery.Failed"], Text["Reports.Delivery.FailureRate"], Text["Reports.Delivery.AverageTotal"],
+                Text["Reports.Delivery.AverageRide"]),
+            Row(Text["Reports.Delivery.Total"], report.Total with { Name = Text["Reports.Delivery.Total"] })
+        };
+        rows.AddRange(report.Hubs.Select(hub => Row(Text["Dashboard.Hub"], hub)));
+        rows.AddRange(report.Shippers.Select(shipper => Row(Text["Reports.Delivery.Shipper"], shipper)));
+        return DownloadCsv(string.Join(CsvWriter.NewLine, rows) + CsvWriter.NewLine,
+            FormattableString.Invariant($"R3-{fromDate:yyyy-MM-dd}-{toDate:yyyy-MM-dd}.csv"));
     }
 
     private FileContentResult DownloadCsv(string csv, string fileName)

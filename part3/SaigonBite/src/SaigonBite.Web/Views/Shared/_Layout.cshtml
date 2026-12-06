@@ -66,6 +66,7 @@
                         <div class="sb-nav-group__label">@T["Nav.Reports"]</div>
                         <a class="sb-nav-link @Active(controller == "Reports" && action == "Revenue")" aria-current="@Current(controller == "Reports" && action == "Revenue")" asp-controller="Reports" asp-action="Revenue"><partial name="_Icon" model='"chart"' />@T["Nav.RevenueReport"]</a>
                         <a class="sb-nav-link @Active(controller == "Reports" && action == "Utilization")" aria-current="@Current(controller == "Reports" && action == "Utilization")" asp-controller="Reports" asp-action="Utilization"><partial name="_Icon" model='"chart"' />@T["Nav.UtilizationReport"]</a>
+                        <a class="sb-nav-link @Active(controller == "Reports" && action == "Delivery")" aria-current="@Current(controller == "Reports" && action == "Delivery")" asp-controller="Reports" asp-action="Delivery"><partial name="_Icon" model='"truck"' />@T["Nav.DeliveryReport"]</a>
                     </div>
                     <div class="sb-nav-group">
                         <div class="sb-nav-group__label">@T["Nav.CustomerView"]</div>

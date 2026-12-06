@@ -18,7 +18,7 @@ public sealed record AccountProfile(int Id, string Name, UserRole Role, bool Act
 public sealed record AccountIdentity(int Id, string Name, UserRole Role, Guid SessionVersion);
 public sealed record RegistrationStart(Guid ChallengeId, UserRole Role, string SimulatedCode);
 
-public sealed class AccountService(SaigonBiteDbContext db, TimeProvider clock)
+public sealed partial class AccountService(SaigonBiteDbContext db, TimeProvider clock)
 {
     public async Task<AccountIdentity?> SignInAsync(string? login, string? password, AccountSignIn? type,
         bool demoAliases, CancellationToken ct = default)
